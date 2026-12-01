@@ -45,8 +45,6 @@ npm run lint
 | `vitest` | `5.0.0` | Runner de pruebas unitarias configurado por Angular CLI |
 | `eslint` / `angular-eslint` | `10.15.0` / `22.8.0` | Regla `no-restricted-imports` que prohíbe importaciones cruzadas entre carpetas de `features/` (salvo `evolucion`, que es compartido) |
 
-> **Nota sobre API de NgRx Signals 22:** Se verificaron las definiciones en `node_modules/@ngrx/signals/types/ngrx-signals-events.d.ts` y la función oficial para manejadores de efectos secundarios se llama exactamente **`withEventHandlers`** (reemplazando al antiguo `withEffects` de versiones previas a NgRx 21). Se utilizaron todos los nombres exactos solicitados sin necesidad de alias.
-
 ---
 
 ## 3. Arquitectura Flux Unidireccional

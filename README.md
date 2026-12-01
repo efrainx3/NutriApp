@@ -1,8 +1,8 @@
 # NutriRuta — Prototipo Funcional con Arquitectura Flux y NgRx SignalStore
 
-**NutriRuta** es una aplicación web académica (SPA) que conecta al nutricionista con su paciente entre consultas, construida estrictamente bajo el patrón arquitectónico **Flux** utilizando **Angular 22** (componentes standalone, Signals, control de flujo `@if`/`@for`, detección de cambios **zoneless** y carga diferida) y **@ngrx/signals** con su plugin de eventos `@ngrx/signals/events`.
+**NutriRuta** es una aplicación web académica (SPA) que conecta al nutricionista con su paciente entre consultas, construida estrictamente bajo el patrón arquitectónico **Flux** utilizando **Angular 22** (componentes standalone, Signals).
 
-Ofrece dos experiencias complementarias conectadas a la misma base de datos simulada en memoria:
+Para efectos del ejercicio de prueba, se cuenta con dos roles de ejemplo conectados a la misma base de datos simulada en memoria:
 1. **App del paciente (`Jorge R.`, 45 años, prediabetes)**: diseño *mobile-first* (ancho base `375 px`), orientada a que el paciente registre su día en **menos de 60 segundos** con un solo toque, operación sin conexión respaldada en IndexedDB nativo y gráficas accesibles de progreso.
 2. **Panel del nutricionista (`Dra. Camila Restrepo`, ~60 pacientes)**: diseño de escritorio (`≥ 1280 px`), operable 100 % con teclado, con directorio priorizado por baja adherencia («Requiere atención»), ficha clínica con indicadores calculados al instante (`computed()`), formulario reactivo tipado de valoración en 5 secciones y asignación de planes.
 

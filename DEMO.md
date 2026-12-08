@@ -2,8 +2,6 @@
 
 ## Preparación previa
 
-Antes de iniciar la grabación:
-
 ```bash
 npm run build:all
 npm run deploy:inicial
@@ -14,93 +12,91 @@ Abre Chrome en `http://localhost:8080` con DevTools disponible (pestaña **Netwo
 
 ---
 
-## Bloque 1 · Arranque desplegado y panel de diagnóstico (0:00 – 1:00)
+## Bloque 1 · Ingreso por rol y singleton de Angular (0:00 – 1:15)
 
-1. Muestra la terminal corriendo `npm run serve:deploy` en `http://localhost:8080` (un solo origen: `/` para el shell y `/mfe/...` para los remotos).
-2. En el navegador, haz clic en **«Diagnóstico MFE»** en la barra superior.
-3. Señala la tabla generada en tiempo de ejecución a partir de `federation.manifest.json`:
-   - `mfe-clinica` → `1.4.0` (`/mfe/clinica/1.4.0/remoteEntry.json`)
-   - `mfe-paciente` → `2.1.0` (`/mfe/paciente/2.1.0/remoteEntry.json`)
-   - `mfe-evolucion` → `1.0.3` (`/mfe/evolucion/1.0.3/remoteEntry.json`)
-4. Explica brevemente que el shell descubre los remotos sin conocer sus versiones en tiempo de compilación.
-
----
-
-## Bloque 2 · Login de Dra. Camila y singleton de Angular en Red (1:00 – 2:15)
-
-1. Abre **DevTools → Network** (filtra por JS).
-2. Marca la casilla obligatoria de consentimiento y pulsa **«Entrar como nutricionista (Dra. Camila)»**.
-3. Muestra que se carga `mfe-clinica` bajo demanda y que **Jorge R.** aparece primero en la lista con la insignia **«Requiere atención»** (adherencia 58 %, caída desde 74 %).
-4. En la ficha de Jorge (pestaña **Resumen**), señala las cuatro tarjetas de indicadores y la gráfica federada de **`mfe-evolucion`** («Bajó 3,2 kg en 8 semanas»).
-5. En la pestaña **Network**, filtra por `@angular` o `angular_core` y confirma que **Angular y NgRx se descargan una sola vez** como singletons compartidos entre shell, clínica y evolución.
+1. Muestra la terminal ejecutando `npm run serve:deploy` en `http://localhost:8080` (un solo origen: `/` para el shell y `/mfe/...` para los remotos).
+2. En el navegador, haz clic en **«Diagnóstico MFE»** para mostrar las versiones descubiertas en tiempo de ejecución desde `federation.manifest.json`:
+   - `mfe-clinica` `1.4.0`
+   - `mfe-paciente` `2.1.0`
+   - `mfe-evolucion` `1.0.3`
+3. Abre **DevTools → Network** (filtro JS). Marca consentimiento y entra como **Dra. Camila**:
+   - Se carga `mfe-clinica` (y `mfe-evolucion` para la ficha), pero **no** `mfe-paciente`.
+   - Filtra por `angular_core` y muestra que Angular se descarga **una sola vez** desde el shell.
+4. Cierra sesión, entra como **Jorge R.** (en vista móvil 375 px) y muestra que se carga `mfe-paciente` (y `ResumenIndicadores` compacto de `mfe-evolucion`), sin cargar las rutas de `mfe-clinica`.
 
 ---
 
-## Bloque 3 · Valoración clínica y evento `nr:valoracion-confirmada` (2:15 – 3:15)
+## Bloque 2 · Registro de una comida y modo sin conexión (1:15 – 2:30)
 
-1. Cambia a la pestaña **Valoración** de Jorge.
-2. Modifica el campo **Peso (kg)** de `84.2` a `82.4` y muestra el cálculo inmediato del IMC.
-3. Pulsa **«Guardar valoración»** (guardado pesimista).
-4. Vuelve a la pestaña **Resumen**: sin recargar la página, la gráfica federada de `mfe-evolucion` ya refleja **«Bajó 5,0 kg en 8 semanas»** gracias al evento de integración `nr:valoracion-confirmada` `{ pacienteId: 1, valoracionId }` (sin datos clínicos en el bus).
-
----
-
-## Bloque 4 · Cerrar sesión, experiencia móvil de Jorge y modo sin conexión (3:15 – 4:45)
-
-1. Pulsa **«Cerrar sesión»** (publica `nr:sesion-cerrada` y limpia los stores de todos los dominios).
-2. Activa vista móvil (375 px) en DevTools, marca consentimiento y pulsa **«Entrar como paciente (Jorge R.)»**.
-3. En **Hoy**, muestra el mensaje positivo **«Cumpliste 5 de 7 días»**, las tarjetas del plan y el botón **«Registrar hoy»** (56 px).
-4. Pulsa **«Registrar hoy»** → **«¿Seguiste el almuerzo?»** → **«Sí, completo»** → confirmación inmediata con `aria-live`.
-5. Activa el interruptor **«Simular sin conexión»** en la barra superior del shell (publica `nr:conexion-cambiada`).
-6. Registra la **Merienda** como **«Parcialmente»**: se guarda en la cola IndexedDB («En cola sin conexión»).
-7. Desactiva **«Simular sin conexión»**: la cola se sincroniza automáticamente y publica `nr:registro-sincronizado`.
+1. En la vista **Hoy** de Jorge, señala el progreso semanal en lenguaje positivo (**«Cumpliste 5 de 7 días»**, servido por `ResumenIndicadores` variante `compacta` de `mfe-evolucion`) y el botón **«Registrar hoy»** (56 px).
+2. Pulsa **«Registrar hoy»** → **«¿Seguiste el almuerzo?»** → **«Sí, completo»** → confirmación inmediata con `aria-live`.
+3. Activa el interruptor **«Simular sin conexión»** en la barra superior del shell (publica `nr:conexion-cambiada`).
+4. Selecciona **Cena**, pulsa **«Parcialmente»** y vuelve a **Hoy**: aparece el aviso de registro **en cola** (guardado en IndexedDB).
+5. Desactiva **«Simular sin conexión»**: la cola se sincroniza automáticamente y publica `nr:registro-sincronizado`.
 
 ---
 
-## Bloque 5 · Aislamiento de fallos con `mfe-evolucion` caído (4:45 – 5:35)
+## Bloque 3 · Ficha clínica y actualización por evento `nr:valoracion-confirmada` (2:30 – 3:45)
 
-1. En la terminal, renombra temporalmente la carpeta desplegada de evolución:
+1. Cierra sesión, cambia a vista escritorio (≥ 1280 px) y entra como **Dra. Camila**.
+2. Señala que **Jorge R.** aparece primero en la lista con la etiqueta **«Requiere atención»** (calculada por `mock-api`, sin duplicar fórmulas en `mfe-clinica`).
+3. En la pestaña **Resumen** de la ficha, señala:
+   - **`ResumenIndicadores`** federado de `mfe-evolucion` (IMC `28,5`, Cambio de peso `-3,2 kg`, Adherencia `58 %`).
+   - Tarjeta propia de **Próximo control**.
+   - **`GraficaEvolucion`** federada de `mfe-evolucion` («Bajó 3,2 kg en 8 semanas»).
+4. Cambia a la pestaña **Valoración**, actualiza el peso de `84.2` a `82.4` kg (IMC al instante `27,9`) y pulsa **«Guardar valoración»**.
+5. Vuelve a **Resumen**: sin recargar la página, tanto `ResumenIndicadores` (`27,9` / `-5,0 kg`) como `GraficaEvolucion` («Bajó 5,0 kg en 8 semanas») ya se actualizaron por el evento `nr:valoracion-confirmada`.
+
+---
+
+## Bloque 4 · Aislamiento de fallos con `mfe-evolucion` inaccesible (3:45 – 4:40)
+
+1. En la terminal, renombra temporalmente la carpeta desplegada de `mfe-evolucion`:
    ```powershell
    Rename-Item deploy\mfe\evolucion\1.0.3 deploy\mfe\evolucion\1.0.3.off
    ```
-2. Recarga `http://localhost:8080`, entra como **Dra. Camila** y abre la ficha de Jorge.
-3. Muestra que en el lugar de la gráfica aparece el aviso accesible:
-   *«Esta sección no está disponible en este momento. El resto de NutriRuta sigue funcionando.»* con botón **«Reintentar»**.
-4. Navega por las pestañas **Plan** y **Registros** para demostrar que el resto de NutriRuta sigue operando sin errores.
-5. Restaura la carpeta y pulsa **«Reintentar»** para ver la recuperación:
+2. Recarga `http://localhost:8080` y entra como **Dra. Camila**.
+3. En la ficha de Jorge, los bloques de `mfe-evolucion` muestran el aviso accesible *«Esta sección no está disponible en este momento. El resto de NutriRuta sigue funcionando.»* con botón **«Reintentar»**, mientras que las pestañas **Plan**, **Valoración** y **Registros** siguen funcionando sin errores.
+4. Restaura la carpeta y pulsa **«Reintentar»**:
    ```powershell
    Rename-Item deploy\mfe\evolucion\1.0.3.off deploy\mfe\evolucion\1.0.3
    ```
 
 ---
 
-## Bloque 6 · Despliegue independiente y rollback de `mfe-paciente` (5:35 – 6:35)
+## Bloque 5 · Despliegue independiente y rollback de `mfe-paciente` (4:40 – 5:45)
 
-1. Publica una nueva versión inmutable de `mfe-paciente` sin recompilar el shell:
+1. Publica la versión inmutable `2.2.0` sin recompilar el shell:
    ```bash
    node scripts/publicar.mjs mfe-paciente 2.2.0
    ```
-2. Recarga el navegador, abre **Diagnóstico MFE** (ahora muestra `mfe-paciente 2.2.0`), entra como **Jorge R.** y señala la insignia visible **«Nuevo · v2.2.0»** en el progreso semanal.
+2. Recarga `http://localhost:8080`, abre **Diagnóstico MFE** (`mfe-paciente` → `2.2.0`) y entra como **Jorge R.**: aparece la etiqueta **«Nuevo · v2.2.0»**.
 3. Ejecuta el rollback inmediato sin recompilar:
    ```bash
    node scripts/publicar.mjs --revertir mfe-paciente 2.1.0
    ```
-4. Recarga y entra de nuevo como **Jorge R.**: la insignia desaparece al instante.
+4. Recarga y entra de nuevo como **Jorge R.**: la etiqueta desaparece al instante.
 
 ---
 
-## Bloque 7 · Gobernanza automatizada: ESLint y pruebas (6:35 – 7:30)
+## Bloque 6 · Cierre de sesión y limpieza de estado (5:45 – 6:20)
 
-1. Agrega un import prohibido temporal en `projects/mfe-clinica/src/app/clinica.routes.ts` (por ejemplo `import '../../../mfe-paciente/src/app/version';`) y ejecuta:
+1. Con sesión iniciada, pulsa **«Cerrar sesión»**.
+2. Explica que el shell publica `nr:sesion-cerrada` `{ motivo: 'usuario', version: 1 }`, lo que reinicia los stores privados de `mfe-clinica`, `mfe-paciente` y `mfe-evolucion` y vacía la cola offline en IndexedDB, sin dejar datos clínicos del usuario anterior en pantalla.
+
+---
+
+## Bloque 7 · Gobernanza automatizada (6:20 – 7:30)
+
+1. Demuestra el rechazo automático de un import prohibido entre microfrontends usando el archivo de ejemplo `docs/ejemplos/import-prohibido.ts`:
    ```bash
-   npm run lint
+   npm run lint:fronteras-demo
    ```
-   Muestra el error explícito de `no-restricted-imports` bloqueando el acoplamiento entre microfrontends.
-2. Revierte ese import temporal y ejecuta:
+   Señala el error de `no-restricted-imports` con el mensaje de frontera MFE.
+2. Ejecuta la batería completa en verde:
    ```bash
    npm run lint
    npm run check:versiones
    npm test
    npm run e2e
    ```
-   Cierra el video mostrando todas las verificaciones en verde.

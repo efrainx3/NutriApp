@@ -1,6 +1,6 @@
 # NutriRuta — Prototipo Funcional de Microfrontends
 
-Prototipo funcional de **NutriRuta** evolucionado a una arquitectura de **microfrontends por dominio** con **Angular 22**, **Native Federation v4**, **NgRx SignalStore + Events (`provideDispatcher()`)**, **PWA (Service Worker)**, **accesibilidad WCAG 2.2 AA** y **despliegue/rollback independiente simulado**.
+Prototipo funcional de **NutriRuta** con arquitectura de **microfrontends por dominio** usando **Angular 22**, **Native Federation v4**, **NgRx SignalStore + Events (`provideDispatcher()`)**, **PWA (Service Worker)**, **accesibilidad WCAG 2.2 AA** y **despliegue/rollback independiente simulado**.
 
 ## Arquitectura general
 
@@ -11,9 +11,9 @@ flowchart TB
     Shell["shell (puerto 4200)\nSesión · SESION_PORT · CARGADOR_REMOTO · Layout · Fallback · PWA"]
     Bus["Bus de integración (window CustomEvent v1)\nnr:sesion-cerrada · nr:valoracion-confirmada\nnr:registro-sincronizado · nr:conexion-cambiada"]
 
-    Clinica["mfe-clinica (4201)\n./routes (/profesional)\nClinicaStore + provideDispatcher()"]
-    Paciente["mfe-paciente (4202)\n./routes (/paciente)\nPacienteStore + provideDispatcher() + IndexedDB"]
-    Evolucion["mfe-evolucion (4203)\n./GraficaEvolucion\nEvolucionStore + provideDispatcher()"]
+    Clinica["mfe-clinica (4201)\n./routes (RUTAS.profesional)\nClinicaStore + provideDispatcher()"]
+    Paciente["mfe-paciente (4202)\n./routes (RUTAS.paciente)\nPacienteStore + provideDispatcher() + IndexedDB"]
+    Evolucion["mfe-evolucion (4203)\n./ResumenIndicadores y ./GraficaEvolucion\nEvolucionStore + provideDispatcher()"]
 
     Manifest --> Shell
     Shell -->|"cargarRemoto()"| Clinica
@@ -27,9 +27,9 @@ flowchart TB
   end
 
   subgraph Shared["Librerías compartidas (singleton estricto)"]
-    Contracts["@nutriruta/contracts\nSESION_PORT · CARGADOR_REMOTO · Eventos · DTO · Cálculos"]
+    Contracts["@nutriruta/contracts\nRUTAS · SESION_PORT · CARGADOR_REMOTO · Eventos · DTO"]
     UI["@nutriruta/ui\nTokens --nr-* · nr-boton · nr-tarjeta-indicador · nr-aviso · nr-barra-navegacion"]
-    MockApi["@nutriruta/mock-api (solo demo)\nHttpInterceptorFn en /api/..."]
+    MockApi["@nutriruta/mock-api (solo demo)\nHttpInterceptorFn en /api/... (fuente única de cálculo)"]
   end
 
   Shell --> Contracts
@@ -49,8 +49,8 @@ flowchart TB
 |---|---|---|---|---|
 | `shell` | Plataforma: login, consentimiento, `SESION_PORT`, layout, `cargarRemoto()`, diagnóstico, PWA | 4200 | — (host) | `@equipo-plataforma` |
 | `mfe-clinica` | Gestión clínica: lista priorizada, ficha, valoración en 5 secciones, planes | 4201 | `./routes` (`/profesional`) | `@equipo-experiencia-clinica` |
-| `mfe-paciente` | Seguimiento diario móvil: Hoy, registro optimista, Mi plan, cola IndexedDB | 4202 | `./routes` (`/paciente`) | `@equipo-experiencia-paciente` |
-| `mfe-evolucion` | Analítica: gráficas SVG propias de peso, IMC y adherencia + tabla accesible | 4203 | `./GraficaEvolucion` | `@equipo-analitica` |
+| `mfe-paciente` | Seguimiento diario móvil: Hoy, registro optimista, Mi plan, Progreso, cola IndexedDB | 4202 | `./routes` (`/paciente`) | `@equipo-experiencia-paciente` |
+| `mfe-evolucion` | Evolución y analítica: presentación de indicadores (IMC, cambio de peso, adherencia) y series SVG accesibles | 4203 | `./ResumenIndicadores` y `./GraficaEvolucion` | `@equipo-analitica` |
 
 ## Versiones exactas utilizadas
 
@@ -60,7 +60,7 @@ flowchart TB
 - **NgRx SignalStore + Events:** `@ngrx/signals` `22.0.1` (`provideDispatcher()` nativo), `@ngrx/operators` `22.0.1`
 - **Pruebas y calidad:** `vitest` `5.x`, `@playwright/test` `1.52+`, `@axe-core/playwright` `4.10+`, `eslint` `10.x`, `angular-eslint` `22.8.0`
 
-> **Nota sobre Native Federation v4 (Angular 22):** En v4, `federation.config.mjs` (ESM) utiliza `fromPackageJson()` y `mappingsFromWorkspace()` como API principal para compartir dependencias y librerías del monorepo como singletons estrictos. Además, el `loadRemoteModule` de nivel superior quedó marcado como `@deprecated` en favor del `loadRemoteModule` devuelto por `initFederation()`; el shell lo expone mediante el token `CARGADOR_REMOTO` de `@nutriruta/contracts` (ver [ADR-0002](docs/adr/0002-native-federation-composicion-cliente.md)).
+> **Nota sobre Native Federation v4 (Angular 22):** En v4, `federation.config.mjs` (ESM) usa `fromPackageJson()` y `mappingsFromWorkspace()` para compartir dependencias y librerías del monorepo como singletons estrictos. Además, el `loadRemoteModule` de nivel superior quedó marcado como `@deprecated` en favor del `loadRemoteModule` devuelto por `initFederation()`; el shell lo provee mediante el token `CARGADOR_REMOTO` de `@nutriruta/contracts` (ver [ADR-0002](docs/adr/0002-native-federation-composicion-cliente.md)).
 
 ## Instalación y ejecución
 
@@ -100,7 +100,7 @@ Abre `http://localhost:8080`. El despliegue inicial publica:
 
 ```bash
 node scripts/publicar.mjs mfe-paciente 2.2.0
-# Recarga el navegador: aparece la etiqueta "Nuevo · v2.2.0" en Progreso semanal
+# Recarga el navegador: aparece la etiqueta "Nuevo · v2.2.0" en Hoy
 
 node scripts/publicar.mjs --revertir mfe-paciente 2.1.0
 # Recarga el navegador: la etiqueta desaparece sin recompilar nada
@@ -108,25 +108,29 @@ node scripts/publicar.mjs --revertir mfe-paciente 2.1.0
 
 Las versiones desplegadas son **inmutables**: intentar publicar de nuevo una versión existente falla con error.
 
-## Catálogo de eventos de integración (`@nutriruta/contracts`)
+## Catálogo de contratos (`@nutriruta/contracts`)
 
-Todos los eventos se despachan como `CustomEvent` en `window` con `version: 1` y transportan **solo identificadores**, nunca datos clínicos:
+1. **Rutas públicas (`RUTAS`):** `RUTAS.login`, `RUTAS.profesional`, `RUTAS.paciente`, `RUTAS.pacienteHoy`, `RUTAS.pacienteRegistrar`, `RUTAS.pacientePlan`, `RUTAS.pacienteProgreso`, `RUTAS.pacientePerfil`.
+2. **Sesión (`SESION_PORT`):** señal de solo lectura provista por `shell`.
+3. **Entradas de componentes federados:** `EntradasResumenIndicadores` y `EntradasGraficaEvolucion`.
+4. **Eventos de integración (`window CustomEvent`, `version: 1`, solo identificadores, nunca datos clínicos):**
 
 | Evento | Payload (`+ version: 1`) | Emisor | Consumidores |
 |---|---|---|---|
 | `nr:sesion-cerrada` | `{ motivo: 'usuario' \| 'expiracion' }` | `shell` | `mfe-clinica`, `mfe-paciente` (vacía IndexedDB), `mfe-evolucion` |
-| `nr:valoracion-confirmada` | `{ pacienteId: number, valoracionId: string }` | `mfe-clinica` | `mfe-evolucion` (recarga serie de peso/IMC) |
-| `nr:registro-sincronizado` | `{ pacienteId: number, fecha: string }` | `mfe-paciente` | `mfe-evolucion` (recarga adherencia) |
+| `nr:valoracion-confirmada` | `{ pacienteId: number, valoracionId: string }` | `mfe-clinica` | `mfe-evolucion` (recarga indicadores y series) |
+| `nr:registro-sincronizado` | `{ pacienteId: number, fecha: string }` | `mfe-paciente` | `mfe-evolucion` (recarga adherencia y progreso semanal) |
 | `nr:conexion-cambiada` | `{ enLinea: boolean }` | `shell` | `mfe-paciente` (encola/sincroniza) y `mock-api` |
 
 ## Gobernanza y calidad automatizada
 
 ```bash
-npm run lint             # Fronteras MFE (no-restricted-imports por proyecto)
-npm run check:versiones  # Misma versión de @angular/core y @ngrx/signals + singletons
-npm test                 # Pruebas unitarias Vitest en los 7 proyectos
-npm run build:all        # Compilación independiente con budgets por remoto
-npm run e2e              # 7 escenarios Playwright + auditoría axe WCAG 2.2 AA
+npm run lint                 # Fronteras MFE en verde
+npm run lint:fronteras-demo  # Falla intencionalmente con docs/ejemplos/import-prohibido.ts
+npm run check:versiones      # Misma versión de @angular/core y @ngrx/signals + singletons
+npm test                     # Pruebas unitarias y de contrato Vitest en los 7 proyectos
+npm run build:all            # Compilación independiente con budgets por remoto
+npm run e2e                  # 7 escenarios Playwright + auditoría axe WCAG 2.2 AA
 ```
 
 ## Decisiones de arquitectura (ADR)
@@ -134,5 +138,5 @@ npm run e2e              # 7 escenarios Playwright + auditoría axe WCAG 2.2 AA
 - [ADR-0001: Microfrontends por dominio](docs/adr/0001-microfrontends-por-dominio.md)
 - [ADR-0002: Native Federation v4 y composición en cliente](docs/adr/0002-native-federation-composicion-cliente.md)
 - [ADR-0003: Estado privado y eventos de integración](docs/adr/0003-estado-privado-y-eventos-integracion.md)
-- [ADR-0004: Evolución como componente federado](docs/adr/0004-evolucion-componente-federado.md)
+- [ADR-0004: Evolución como dominio horizontal con componentes federados](docs/adr/0004-evolucion-componente-federado.md)
 - [ADR-0005: `@nutriruta/mock-api` temporal](docs/adr/0005-mock-api-temporal.md)

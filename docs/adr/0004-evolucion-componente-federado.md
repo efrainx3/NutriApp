@@ -1,4 +1,4 @@
-# ADR-0004: Evolución clínica como componente federado reutilizable
+# ADR-0004: Evolución como dominio horizontal con componentes federados
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-08
@@ -6,18 +6,23 @@
 
 ## Contexto
 
-Tanto la ficha del nutricionista (`mfe-clinica`) como la vista Progreso del paciente (`mfe-paciente`) necesitan mostrar las gráficas accesibles de peso, IMC y adherencia semanal. Duplicar el código rompería la consistencia visual y clínica; importarlo como librería estática acoplaría el despliegue de analítica al de ambos consumidores.
+Tanto la ficha del nutricionista (`mfe-clinica`) como las pantallas Hoy y Progreso del paciente (`mfe-paciente`) necesitan presentar indicadores (IMC, cambio de peso, adherencia semanal, progreso semanal en lenguaje positivo) y gráficas de evolución. Calcular cifras en dos microfrontends o duplicar visualizaciones generaría discrepancias clínicas entre roles y acoplaría los despliegues.
 
 ## Decisión
 
-Exponer **`GraficaEvolucion`** como componente standalone federado (`./GraficaEvolucion`) desde `mfe-evolucion` con una interfaz mínima:
+Modelar **`mfe-evolucion`** como un dominio horizontal de presentación analítica que expone **dos componentes standalone federados**:
 
-- `pacienteId = input.required<number>()`
-- `rol = input<'Nutricionista' | 'Paciente'>('Nutricionista')`
+1. **`./ResumenIndicadores`** (`ResumenIndicadores`):
+   - Entradas: `pacienteId: number`, `rol: 'Nutricionista' | 'Paciente'`, `variante: 'completa' | 'compacta'`.
+   - `completa`: tarjetas de IMC, cambio de peso y adherencia semanal (usada en la ficha de `mfe-clinica` y en Progreso de `mfe-paciente`).
+   - `compacta`: progreso semanal en lenguaje positivo sin culpa («Cumpliste 5 de 7 días», usada en Hoy de `mfe-paciente`).
+2. **`./GraficaEvolucion`** (`GraficaEvolucion`):
+   - Entradas: `pacienteId: number`, `rol: 'Nutricionista' | 'Paciente'`.
+   - Gráficas SVG propias de peso/IMC (8 semanas) y adherencia semanal + tabla alternativa accesible.
 
-El componente provee su propio `provideDispatcher()` y `EvolucionStore`, consulta `/api/pacientes/:id/evolucion`, adapta el lenguaje del resumen según el rol (tercera persona para profesional, segunda persona para paciente) y escucha `nr:valoracion-confirmada` y `nr:registro-sincronizado` filtrando por su `pacienteId`.
+**Fuente única de cálculo:** IMC, cambio de peso, adherencia y la marca `requiereAtencion` se calculan únicamente en `mock-api` (en producción, en la API backend). Ningún microfrontend recalcula estas cifras; solo `mfe-evolucion` presenta indicadores y series. Ambos componentes proveen su propio `provideDispatcher()` + `EvolucionStore` y recargan automáticamente al escuchar `nr:valoracion-confirmada` y `nr:registro-sincronizado`.
 
 ## Consecuencias
 
-- **Positivas:** El equipo de Analítica puede mejorar visualizaciones y accesibilidad de forma independiente; un fallo de `mfe-evolucion` queda contenido en la tarjeta de evolución sin romper el resto de la ficha o la app del paciente.
-- **Compromisos:** Los consumidores deben envolver su carga dinámica con un fallback accesible y botón «Reintentar».
+- **Positivas:** Nutricionista y paciente siempre ven cifras consistentes; Analítica despliega mejoras de presentación de forma independiente; un fallo de `mfe-evolucion` queda contenido con aviso accesible y botón «Reintentar».
+- **Compromisos:** Los consumidores (`mfe-clinica` y `mfe-paciente`) deben envolver ambos componentes federados con carga aislada por `CARGADOR_REMOTO`.

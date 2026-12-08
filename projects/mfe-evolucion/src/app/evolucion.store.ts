@@ -1,8 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject } from '@angular/core';
-import { EvolucionPacienteData, MedicionSemanal, calcularImc } from '@nutriruta/contracts';
+import { inject } from '@angular/core';
+import {
+  EvolucionPacienteData,
+  IndicadoresPaciente,
+  MedicionSemanal,
+} from '@nutriruta/contracts';
 import { mapResponse } from '@ngrx/operators';
-import { signalStore, withComputed, withState } from '@ngrx/signals';
+import { signalStore, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { switchMap } from 'rxjs';
 import { evolucionEvents } from './evolucion.events';
@@ -10,6 +14,7 @@ import { evolucionEvents } from './evolucion.events';
 export interface EvolucionState {
   pacienteId: number | null;
   tallaCm: number;
+  indicadores: IndicadoresPaciente | null;
   mediciones: readonly MedicionSemanal[];
   cargando: boolean;
   error: string | null;
@@ -18,6 +23,7 @@ export interface EvolucionState {
 export const ESTADO_INICIAL_EVOLUCION: EvolucionState = {
   pacienteId: null,
   tallaCm: 0,
+  indicadores: null,
   mediciones: [],
   cargando: false,
   error: null,
@@ -25,7 +31,8 @@ export const ESTADO_INICIAL_EVOLUCION: EvolucionState = {
 
 /**
  * Store privado de mfe-evolucion.
- * NO usa providedIn: 'root': se provee en GraficaEvolucion junto con provideDispatcher().
+ * NO usa providedIn: 'root': se provee en cada componente expuesto junto con provideDispatcher().
+ * Las cifras e indicadores provienen ya calculados desde la API (mock-api en demo); este dominio solo los presenta.
  */
 export const EvolucionStore = signalStore(
   withState(ESTADO_INICIAL_EVOLUCION),
@@ -38,6 +45,7 @@ export const EvolucionStore = signalStore(
     on(evolucionEvents.evolucionCargada, ({ payload }) => ({
       pacienteId: payload.pacienteId,
       tallaCm: payload.tallaCm,
+      indicadores: payload.indicadores,
       mediciones: payload.mediciones,
       cargando: false,
       error: null,
@@ -50,15 +58,6 @@ export const EvolucionStore = signalStore(
       ...ESTADO_INICIAL_EVOLUCION,
     }))
   ),
-  withComputed((store) => ({
-    medicionesConImc: computed(() =>
-      store.mediciones().map((m) => ({
-        ...m,
-        imc: calcularImc(m.pesoKg, store.tallaCm()) ?? 0,
-      }))
-    ),
-    pesosSerie: computed(() => store.mediciones().map((m) => m.pesoKg)),
-  })),
   withEventHandlers((_store, events = inject(Events), http = inject(HttpClient)) => ({
     cargarEvolucion$: events.on(evolucionEvents.cargaSolicitada).pipe(
       switchMap(({ payload }) =>

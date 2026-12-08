@@ -8,6 +8,7 @@ export default withNativeFederation({
   name: 'mfe-evolucion',
 
   exposes: {
+    './ResumenIndicadores': './projects/mfe-evolucion/src/app/resumen-indicadores.component.ts',
     './GraficaEvolucion': './projects/mfe-evolucion/src/app/grafica-evolucion.component.ts',
   },
 

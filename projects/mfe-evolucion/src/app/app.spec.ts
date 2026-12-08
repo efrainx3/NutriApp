@@ -4,18 +4,38 @@ import { publicar } from '@nutriruta/contracts';
 import { configurarMockApi, mockApiInterceptor, reiniciarMockApi } from '@nutriruta/mock-api';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GraficaEvolucion } from './grafica-evolucion.component';
+import { ResumenIndicadores } from './resumen-indicadores.component';
 
-describe('mfe-evolucion — GraficaEvolucion y contratos de eventos', () => {
+describe('mfe-evolucion — ResumenIndicadores, GraficaEvolucion y contratos', () => {
   beforeEach(() => {
     reiniciarMockApi();
     configurarMockApi({ latenciaMinMs: 0, latenciaMaxMs: 0 });
     TestBed.configureTestingModule({
-      imports: [GraficaEvolucion],
+      imports: [GraficaEvolucion, ResumenIndicadores],
       providers: [provideHttpClient(withInterceptors([mockApiInterceptor]))],
     });
   });
 
-  it('carga las 8 semanas de Jorge R. y muestra resumen en tercera o segunda persona según rol', async () => {
+  it('ResumenIndicadores muestra tarjetas en variante completa y progreso positivo en compacta', async () => {
+    const fixture = TestBed.createComponent(ResumenIndicadores);
+    fixture.componentRef.setInput('pacienteId', 1);
+    fixture.componentRef.setInput('rol', 'Nutricionista');
+    fixture.componentRef.setInput('variante', 'completa');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const textCompleta = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(textCompleta).toContain('28,5');
+    expect(textCompleta).toContain('-3,2 kg');
+    expect(textCompleta).toContain('58 %');
+
+    fixture.componentRef.setInput('variante', 'compacta');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cumpliste 5 de 7 días');
+  });
+
+  it('GraficaEvolucion carga 8 semanas de Jorge R. y muestra segunda persona para Paciente', async () => {
     const fixture = TestBed.createComponent(GraficaEvolucion);
     fixture.componentRef.setInput('pacienteId', 1);
     fixture.componentRef.setInput('rol', 'Paciente');
@@ -42,6 +62,6 @@ describe('mfe-evolucion — GraficaEvolucion y contratos de eventos', () => {
     publicar('nr:sesion-cerrada', { motivo: 'usuario' });
     fixture.detectChanges();
     expect(fixture.componentInstance.store.mediciones().length).toBe(0);
-    expect(fixture.componentInstance.store.pacienteId()).toBeNull();
+    expect(fixture.componentInstance.store.indicadores()).toBeNull();
   });
 });

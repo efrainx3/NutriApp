@@ -1,9 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
-import {
-  RolUsuario,
-  calcularCambioPeso,
-  escuchar,
-} from '@nutriruta/contracts';
+import { RolUsuario, escuchar } from '@nutriruta/contracts';
 import { NrAvisoComponent } from '@nutriruta/ui';
 import { injectDispatch, provideDispatcher } from '@ngrx/signals/events';
 import { evolucionEvents } from './evolucion.events';
@@ -183,7 +179,7 @@ interface PuntoGrafica {
                 </tr>
               </thead>
               <tbody>
-                @for (m of store.medicionesConImc(); track m.semana) {
+                @for (m of store.mediciones(); track m.semana) {
                   <tr>
                     <td>{{ m.etiqueta }}</td>
                     <td class="nr-tabular-nums">{{ m.fecha }}</td>
@@ -318,12 +314,22 @@ export class GraficaEvolucion {
 
   readonly mostrarTabla = signal(true);
 
-  readonly resumenPeso = computed(() =>
-    calcularCambioPeso(this.store.pesosSerie(), this.rol())
-  );
+  readonly resumenPeso = computed(() => {
+    const ind = this.store.indicadores();
+    if (!ind) {
+      return { diferenciaKg: 0, textoResumen: 'Sin mediciones registradas' };
+    }
+    return {
+      diferenciaKg: ind.cambioPesoKg,
+      textoResumen:
+        this.rol() === 'Paciente'
+          ? ind.resumenPesoPaciente
+          : ind.resumenPesoNutricionista,
+    };
+  });
 
   readonly puntos = computed<readonly PuntoGrafica[]>(() => {
-    const lista = this.store.medicionesConImc();
+    const lista = this.store.mediciones();
     if (lista.length === 0) {
       return [];
     }

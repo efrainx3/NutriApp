@@ -1,15 +1,23 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, OnInit, Type, computed, inject, signal } from '@angular/core';
-import { CARGADOR_REMOTO, SESION_PORT } from '@nutriruta/contracts';
+import { CARGADOR_REMOTO, EntradasGraficaEvolucion, SESION_PORT } from '@nutriruta/contracts';
 import { NrAvisoComponent, NrBotonComponent } from '@nutriruta/ui';
+import { IndicadoresPacienteFederadosComponent } from '../components/indicadores-paciente-federados.component';
 
 @Component({
   selector: 'app-progreso-page',
   standalone: true,
-  imports: [NgComponentOutlet, NrAvisoComponent, NrBotonComponent],
+  imports: [
+    NgComponentOutlet,
+    NrAvisoComponent,
+    NrBotonComponent,
+    IndicadoresPacienteFederadosComponent,
+  ],
   template: `
     <section class="progreso-vista" aria-labelledby="progreso-titulo">
       <h1 id="progreso-titulo" tabindex="-1">Tu progreso</h1>
+
+      <app-indicadores-paciente-federados [pacienteId]="pacienteId()" variante="completa" />
 
       @if (cargando()) {
         <p role="status" aria-live="polite">Cargando gráfica de evolución…</p>
@@ -49,9 +57,10 @@ export class ProgresoPage implements OnInit {
   readonly errorCarga = signal(false);
   readonly componenteGrafica = signal<Type<unknown> | null>(null);
 
-  readonly inputsGrafica = computed(() => ({
-    pacienteId: this.sesionPort.sesion()?.pacienteId ?? 1,
-    rol: 'Paciente' as const,
+  readonly pacienteId = computed(() => this.sesionPort.sesion()?.pacienteId ?? 1);
+  readonly inputsGrafica = computed<EntradasGraficaEvolucion>(() => ({
+    pacienteId: this.pacienteId(),
+    rol: 'Paciente',
   }));
 
   ngOnInit(): void {

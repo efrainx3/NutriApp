@@ -1,37 +1,36 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { NivelCumplimiento, RegistroComida, SESION_PORT, TipoComida } from '@nutriruta/contracts';
+import {
+  NivelCumplimiento,
+  RUTAS,
+  RegistroComida,
+  SESION_PORT,
+  TipoComida,
+} from '@nutriruta/contracts';
 import { NrAvisoComponent, NrBotonComponent } from '@nutriruta/ui';
+import { IndicadoresPacienteFederadosComponent } from '../components/indicadores-paciente-federados.component';
 import { PacienteStore } from '../paciente.store';
 import { detectarVersionActivaPaciente, esVersionConNovedad } from '../version';
 
 @Component({
   selector: 'app-hoy-page',
   standalone: true,
-  imports: [NrAvisoComponent, NrBotonComponent],
+  imports: [NrAvisoComponent, NrBotonComponent, IndicadoresPacienteFederadosComponent],
   template: `
     <section class="hoy-vista" aria-labelledby="hoy-titulo">
       <header class="hoy-encabezado">
-        <h1 id="hoy-titulo" tabindex="-1">Hola, {{ nombrePaciente() }}</h1>
-        <p class="hoy-fecha">Plan de hoy · {{ store.fechaHoy() }}</p>
-      </header>
-
-      <article class="progreso-card" aria-label="Progreso semanal">
-        <div class="progreso-card__top">
-          <span class="progreso-card__etiqueta">Tu progreso semanal</span>
+        <div class="hoy-encabezado__top">
+          <h1 id="hoy-titulo" tabindex="-1">Hola, {{ nombrePaciente() }}</h1>
           @if (mostrarBadgeNuevo) {
             <span class="badge-nuevo" data-testid="badge-nuevo-v22">
               Nuevo · v{{ versionActiva }}
             </span>
           }
         </div>
-        <strong class="progreso-card__mensaje nr-tabular-nums">
-          {{ store.progresoSemanal().mensajePositivo }}
-        </strong>
-        <p class="progreso-card__sub">
-          Cada comida registrada suma a tu acompañamiento entre consultas.
-        </p>
-      </article>
+        <p class="hoy-fecha">Plan de hoy · {{ store.fechaHoy() }}</p>
+      </header>
+
+      <app-indicadores-paciente-federados [pacienteId]="pacienteId()" variante="compacta" />
 
       @if (store.pendientesOffline() > 0) {
         <nr-aviso
@@ -103,6 +102,13 @@ import { detectarVersionActivaPaciente, esVersionConNovedad } from '../version';
         gap: var(--nr-space-4);
       }
 
+      .hoy-encabezado__top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--nr-space-2);
+      }
+
       h1 {
         margin: 0;
         font-size: var(--nr-font-size-xl);
@@ -115,48 +121,14 @@ import { detectarVersionActivaPaciente, esVersionConNovedad } from '../version';
         font-size: var(--nr-font-size-sm);
       }
 
-      .progreso-card {
-        padding: var(--nr-space-4);
-        border-radius: var(--nr-card-radius);
-        background-color: var(--nr-color-action-primary-subtle);
-        border: 1px solid var(--nr-color-action-primary);
-        display: flex;
-        flex-direction: column;
-        gap: var(--nr-space-1);
-      }
-
-      .progreso-card__top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: var(--nr-space-2);
-      }
-
-      .progreso-card__etiqueta {
-        font-size: var(--nr-font-size-sm);
-        font-weight: 600;
-        color: var(--nr-color-action-primary);
-      }
-
       .badge-nuevo {
         display: inline-block;
-        padding: 2px var(--nr-space-2);
+        padding: 4px var(--nr-space-2);
         border-radius: var(--nr-radius-pill);
         background-color: var(--nr-color-action-primary);
         color: var(--nr-text-inverse);
         font-size: 12px;
         font-weight: 700;
-      }
-
-      .progreso-card__mensaje {
-        font-size: var(--nr-font-size-xl);
-        color: var(--nr-text-primary);
-      }
-
-      .progreso-card__sub {
-        margin: 0;
-        font-size: var(--nr-font-size-sm);
-        color: var(--nr-text-secondary);
       }
 
       .seccion-titulo {
@@ -243,6 +215,7 @@ export class HoyPage {
   readonly versionActiva = detectarVersionActivaPaciente();
   readonly mostrarBadgeNuevo = esVersionConNovedad(this.versionActiva);
 
+  readonly pacienteId = computed(() => this.sesionPort.sesion()?.pacienteId ?? 1);
   readonly nombrePaciente = computed(() => this.sesionPort.sesion()?.nombre ?? 'Paciente');
   readonly comidasPlan = computed(() => this.store.planActivo()?.comidas.slice(0, 5) ?? []);
 
@@ -261,6 +234,6 @@ export class HoyPage {
   }
 
   irARegistrar(): void {
-    void this.router.navigate(['/paciente/registrar']);
+    void this.router.navigateByUrl(RUTAS.pacienteRegistrar);
   }
 }

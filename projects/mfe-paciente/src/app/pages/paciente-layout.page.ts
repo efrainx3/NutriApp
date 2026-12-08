@@ -1,6 +1,6 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SESION_PORT, escuchar } from '@nutriruta/contracts';
+import { RUTAS, SESION_PORT, escuchar } from '@nutriruta/contracts';
 import { ItemNavegacion, NrBarraNavegacionComponent } from '@nutriruta/ui';
 import { injectDispatch } from '@ngrx/signals/events';
 import { pacienteEvents } from '../paciente.events';
@@ -45,10 +45,10 @@ export class PacienteLayoutPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly navItems: readonly ItemNavegacion[] = [
-    { etiqueta: 'Hoy', ruta: '/paciente/hoy', icono: '☀', exacto: true },
-    { etiqueta: 'Mi plan', ruta: '/paciente/plan', icono: '🥗' },
-    { etiqueta: 'Progreso', ruta: '/paciente/progreso', icono: '📈' },
-    { etiqueta: 'Perfil', ruta: '/paciente/perfil', icono: '👤' },
+    { etiqueta: 'Hoy', ruta: RUTAS.pacienteHoy, icono: '☀', exacto: true },
+    { etiqueta: 'Mi plan', ruta: RUTAS.pacientePlan, icono: '🥗' },
+    { etiqueta: 'Progreso', ruta: RUTAS.pacienteProgreso, icono: '📈' },
+    { etiqueta: 'Perfil', ruta: RUTAS.pacientePerfil, icono: '👤' },
   ];
 
   ngOnInit(): void {

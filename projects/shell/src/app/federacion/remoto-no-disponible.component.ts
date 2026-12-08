@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { RUTAS } from '@nutriruta/contracts';
 import { NrAvisoComponent, NrBotonComponent } from '@nutriruta/ui';
 
 @Component({
@@ -43,12 +44,12 @@ export class RemotoNoDisponibleComponent {
 
   reintentar(): void {
     const urlActual = this.router.url;
-    void this.router.navigateByUrl('/login', { skipLocationChange: true }).then(() => {
+    void this.router.navigateByUrl(RUTAS.login, { skipLocationChange: true }).then(() => {
       void this.router.navigateByUrl(urlActual);
     });
   }
 
   volverInicio(): void {
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(RUTAS.login);
   }
 }

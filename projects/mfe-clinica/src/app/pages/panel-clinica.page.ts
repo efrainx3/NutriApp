@@ -1,18 +1,13 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import {
-  PacienteResumen,
-  calcularImc,
-  clasificarImc,
-  escuchar,
-  requiereAtencion,
-} from '@nutriruta/contracts';
+import { escuchar } from '@nutriruta/contracts';
 import { NrAvisoComponent, NrBotonComponent, NrTarjetaIndicadorComponent } from '@nutriruta/ui';
 import { injectDispatch } from '@ngrx/signals/events';
 import { NuevaValoracionPayload, clinicaEvents } from '../clinica.events';
 import { ClinicaStore } from '../clinica.store';
 import { EvolucionFederadaComponent } from '../components/evolucion-federada.component';
 import { FormularioValoracionComponent } from '../components/formulario-valoracion.component';
+import { IndicadoresFederadosComponent } from '../components/indicadores-federados.component';
 
 type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
 
@@ -24,6 +19,7 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
     NrAvisoComponent,
     NrBotonComponent,
     NrTarjetaIndicadorComponent,
+    IndicadoresFederadosComponent,
     EvolucionFederadaComponent,
     FormularioValoracionComponent,
   ],
@@ -48,7 +44,6 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
         } @else {
           <ul class="pacientes-ul" role="list">
             @for (pac of store.pacientesOrdenados(); track pac.id) {
-              @let alerta = esAtencionPrioritaria(pac);
               <li>
                 <button
                   type="button"
@@ -59,7 +54,7 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
                 >
                   <div class="paciente-btn__top">
                     <strong>{{ pac.nombre }}</strong>
-                    @if (alerta) {
+                    @if (pac.requiereAtencion) {
                       <span class="badge-atencion">Requiere atención</span>
                     }
                   </div>
@@ -88,7 +83,7 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
               <h2>{{ ficha.paciente.nombre }} ({{ ficha.paciente.edad }} años)</h2>
               <p class="ficha-diag">{{ ficha.paciente.diagnostico }}</p>
             </div>
-            @if (esAtencionPrioritaria(ficha.paciente)) {
+            @if (ficha.paciente.requiereAtencion) {
               <span class="badge-atencion">Requiere atención</span>
             }
           </header>
@@ -137,25 +132,8 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
           </div>
 
           <div role="tabpanel" [hidden]="pestanaActiva() !== 'resumen'" class="panel-contenido">
-            <div class="indicadores-grid">
-              <nr-tarjeta-indicador
-                etiqueta="IMC actual"
-                [valor]="imcTexto()"
-                [subtexto]="clasificacionImcTexto()"
-                tono="neutro"
-              />
-              <nr-tarjeta-indicador
-                etiqueta="Cambio de peso"
-                [valor]="cambioPesoTexto()"
-                [subtexto]="'Actual: ' + ficha.paciente.pesoActualKg.toFixed(1).replace('.', ',') + ' kg'"
-                tono="neutro"
-              />
-              <nr-tarjeta-indicador
-                etiqueta="Adherencia semanal"
-                [valor]="ficha.paciente.adherenciaActual + ' %'"
-                [subtexto]="'Semana previa: ' + ficha.paciente.adherenciaSemanaAnterior + ' %'"
-                [tono]="tonoAdherencia()"
-              />
+            <div class="resumen-superior">
+              <app-indicadores-federados [pacienteId]="ficha.paciente.id" />
               <nr-tarjeta-indicador
                 etiqueta="Próximo control"
                 [valor]="ficha.paciente.proximoControl"
@@ -380,10 +358,17 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
         display: none;
       }
 
-      .indicadores-grid {
+      .resumen-superior {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: 3fr 1fr;
         gap: var(--nr-space-3);
+        align-items: stretch;
+      }
+
+      @media (max-width: 1100px) {
+        .resumen-superior {
+          grid-template-columns: 1fr;
+        }
       }
 
       .plantillas-grid {
@@ -435,36 +420,7 @@ export class PanelClinicaPage implements OnInit {
 
   readonly pestanaActiva = signal<PestanaFicha>('resumen');
 
-  readonly imcTexto = computed(() => {
-    const pac = this.store.fichaActual()?.paciente;
-    if (!pac) return '—';
-    const imc = calcularImc(pac.pesoActualKg, pac.tallaCm);
-    return imc !== null ? imc.toFixed(1).replace('.', ',') : '—';
-  });
-
-  readonly clasificacionImcTexto = computed(() => {
-    const pac = this.store.fichaActual()?.paciente;
-    if (!pac) return '';
-    return clasificarImc(calcularImc(pac.pesoActualKg, pac.tallaCm));
-  });
-
-  readonly cambioPesoTexto = computed(() => {
-    const pac = this.store.fichaActual()?.paciente;
-    if (!pac) return '—';
-    const diff = Math.round((pac.pesoActualKg - pac.pesoInicialKg) * 10) / 10;
-    const signo = diff > 0 ? '+' : '';
-    return `${signo}${diff.toFixed(1).replace('.', ',')} kg`;
-  });
-
-  readonly tonoAdherencia = computed<'bueno' | 'parcial' | 'atencion'>(() => {
-    const pac = this.store.fichaActual()?.paciente;
-    if (!pac) return 'parcial';
-    if (requiereAtencion(pac.adherenciaActual, pac.adherenciaSemanaAnterior)) return 'atencion';
-    return pac.adherenciaActual >= 75 ? 'bueno' : 'parcial';
-  });
-
   constructor() {
-    // Selecciona automáticamente el primer paciente priorizado al cargar la lista
     effect(() => {
       const lista = this.store.pacientesOrdenados();
       if (lista.length > 0 && this.store.pacienteSeleccionadoId() === null) {
@@ -484,10 +440,6 @@ export class PanelClinicaPage implements OnInit {
     this.destroyRef.onDestroy(() => {
       offSesion();
     });
-  }
-
-  esAtencionPrioritaria(pac: PacienteResumen): boolean {
-    return requiereAtencion(pac.adherenciaActual, pac.adherenciaSemanaAnterior);
   }
 
   alBuscar(valor: string): void {

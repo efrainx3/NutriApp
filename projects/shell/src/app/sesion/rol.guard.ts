@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { RolUsuario } from '@nutriruta/contracts';
+import { RUTAS, RolUsuario } from '@nutriruta/contracts';
 import { SesionStore } from './sesion.store';
 
 export function rolGuard(rolPermitido: RolUsuario): CanActivateFn {
@@ -10,11 +10,11 @@ export function rolGuard(rolPermitido: RolUsuario): CanActivateFn {
     const sesion = store.sesion();
 
     if (!sesion || !sesion.consentimiento) {
-      return router.createUrlTree(['/login']);
+      return router.createUrlTree([RUTAS.login]);
     }
 
     if (sesion.rol !== rolPermitido) {
-      const rutaPropia = sesion.rol === 'Nutricionista' ? '/profesional' : '/paciente';
+      const rutaPropia = sesion.rol === 'Nutricionista' ? RUTAS.profesional : RUTAS.paciente;
       return router.createUrlTree([rutaPropia]);
     }
 

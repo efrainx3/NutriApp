@@ -7,7 +7,6 @@ import {
   RegistroComida,
   ValoracionClinica,
   publicar,
-  requiereAtencion,
 } from '@nutriruta/contracts';
 import { mapResponse } from '@ngrx/operators';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
@@ -157,8 +156,8 @@ export const ClinicaStore = signalStore(
         : [...store.pacientes()];
 
       return filtrados.sort((a, b) => {
-        const atencionA = requiereAtencion(a.adherenciaActual, a.adherenciaSemanaAnterior) ? 0 : 1;
-        const atencionB = requiereAtencion(b.adherenciaActual, b.adherenciaSemanaAnterior) ? 0 : 1;
+        const atencionA = a.requiereAtencion ? 0 : 1;
+        const atencionB = b.requiereAtencion ? 0 : 1;
         if (atencionA !== atencionB) {
           return atencionA - atencionB;
         }

@@ -5,7 +5,6 @@ import {
   PacienteResumen,
   PlantillaPlan,
   RegistroComida,
-  calcularProgresoSemanalDias,
   publicar,
 } from '@nutriruta/contracts';
 import { mapResponse } from '@ngrx/operators';
@@ -133,7 +132,6 @@ export const PacienteStore = signalStore(
     }))
   ),
   withComputed((store) => ({
-    progresoSemanal: computed(() => calcularProgresoSemanalDias(store.registrosSemana(), 7)),
     proximaComidaPendiente: computed(() => {
       const plan = store.planActivo();
       if (!plan) return null;

@@ -2,6 +2,7 @@ import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   EstadoSesion,
+  RUTAS,
   SesionPort,
   UsuarioDemo,
   publicar,
@@ -38,7 +39,7 @@ export const SesionStore = signalStore(
         consentimiento: true,
       };
       patchState(store, { sesion: nuevaSesion });
-      const destino = usuario.rol === 'Nutricionista' ? '/profesional' : '/paciente';
+      const destino = usuario.rol === 'Nutricionista' ? RUTAS.profesional : RUTAS.paciente;
       void router.navigateByUrl(destino);
     },
 
@@ -57,7 +58,7 @@ export const SesionStore = signalStore(
       patchState(store, { sesion: null, enLinea: true });
       publicar('nr:conexion-cambiada', { enLinea: true });
       publicar('nr:sesion-cerrada', { motivo });
-      void router.navigateByUrl('/login');
+      void router.navigateByUrl(RUTAS.login);
     },
   }))
 );

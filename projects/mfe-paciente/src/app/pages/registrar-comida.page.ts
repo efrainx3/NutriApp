@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { NivelCumplimiento, SESION_PORT, TipoComida } from '@nutriruta/contracts';
+import { NivelCumplimiento, RUTAS, SESION_PORT, TipoComida } from '@nutriruta/contracts';
 import { NrAvisoComponent, NrBotonComponent } from '@nutriruta/ui';
 import { injectDispatch } from '@ngrx/signals/events';
 import { pacienteEvents } from '../paciente.events';
@@ -214,6 +214,6 @@ export class RegistrarComidaPage {
   }
 
   volver(): void {
-    void this.router.navigate(['/paciente/hoy']);
+    void this.router.navigateByUrl(RUTAS.pacienteHoy);
   }
 }

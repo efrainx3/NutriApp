@@ -1,0 +1,22 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, signal } from '@angular/core';
+import { SESION_PORT } from '@nutriruta/contracts';
+import { mockApiInterceptor } from '@nutriruta/mock-api';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideHttpClient(withInterceptors([mockApiInterceptor])),
+    {
+      provide: SESION_PORT,
+      useValue: {
+        sesion: signal({
+          usuarioId: 'usr-camila',
+          nombre: 'Dra. Camila Restrepo (Aislado)',
+          rol: 'Nutricionista' as const,
+          consentimiento: true,
+        }).asReadonly(),
+      },
+    },
+  ],
+};

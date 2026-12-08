@@ -1,0 +1,458 @@
+import {
+  MedicionSemanal,
+  NivelCumplimiento,
+  PacienteResumen,
+  PlantillaPlan,
+  RegistroComida,
+  UsuarioDemo,
+  ValoracionClinica,
+} from '@nutriruta/contracts';
+
+export const FECHA_HOY_SEMILLA = '2026-11-21';
+
+export const USUARIOS_SEMILLA: readonly UsuarioDemo[] = [
+  {
+    usuarioId: 'usr-camila',
+    nombre: 'Dra. Camila Restrepo',
+    rol: 'Nutricionista',
+    especialidad: 'Nutrición Clínica y Metabólica',
+  },
+  {
+    usuarioId: 'usr-jorge',
+    nombre: 'Jorge R.',
+    rol: 'Paciente',
+    pacienteId: 1,
+  },
+];
+
+export const PLANTILLAS_PLAN_SEMILLA: readonly PlantillaPlan[] = [
+  {
+    id: 'plan-glucemico',
+    nombre: 'Control Glucémico — Prediabetes Activa',
+    objetivoClinico:
+      'Estabilizar curva glucémica posprandial y reducir HbA1c priorizando fibra soluble y proteína magra.',
+    kcalEstimadas: 1850,
+    comidas: [
+      {
+        tipo: 'desayuno',
+        nombre: 'Desayuno',
+        horarioSugerido: '07:30',
+        descripcion: 'Huevos pericos con tomate y cebolla, arepa de maíz integral delgada y aguacate.',
+        porcionesIdeales: '2 huevos + 1 arepa delgada + 1/4 aguacate + café sin azúcar',
+      },
+      {
+        tipo: 'media-manana',
+        nombre: 'Media mañana',
+        horarioSugerido: '10:30',
+        descripcion: 'Yogur griego natural sin azúcar añadida con semillas de chía y almendras.',
+        porcionesIdeales: '1 vaso (150 g) + 10 almendras + 1 cdta chía',
+      },
+      {
+        tipo: 'almuerzo',
+        nombre: 'Almuerzo',
+        horarioSugerido: '13:00',
+        descripcion: 'Pechuga a la plancha, lentejas guisadas, ensalada verde fresca y arroz integral.',
+        porcionesIdeales: '150 g proteína + 1/2 taza leguminosa + 1/2 plato vegetales',
+      },
+      {
+        tipo: 'merienda',
+        nombre: 'Merienda',
+        horarioSugerido: '16:30',
+        descripcion: 'Manzana verde con cáscara y queso campesino bajo en grasa.',
+        porcionesIdeales: '1 unidad mediana + 40 g queso fresco',
+      },
+      {
+        tipo: 'cena',
+        nombre: 'Cena',
+        horarioSugerido: '19:30',
+        descripcion: 'Filete de trucha al horno con brócoli salteado y quinua.',
+        porcionesIdeales: '140 g pescado + 1 taza vegetales al vapor + 1/3 taza quinua',
+      },
+    ],
+  },
+  {
+    id: 'plan-cardio',
+    nombre: 'Cardioprotector Mediterráneo Adaptado',
+    objetivoClinico:
+      'Optimizar perfil lipídico y presión arterial con grasas monoinsaturadas y leguminosas.',
+    kcalEstimadas: 1950,
+    comidas: [
+      {
+        tipo: 'desayuno',
+        nombre: 'Desayuno',
+        horarioSugerido: '07:30',
+        descripcion: 'Avena cocida en agua con canela, nueces picadas y fresas enteras.',
+        porcionesIdeales: '4 cdas avena en hojuelas + 1/2 taza fresas + 4 nueces',
+      },
+      {
+        tipo: 'media-manana',
+        nombre: 'Media mañana',
+        horarioSugerido: '10:30',
+        descripcion: 'Pera pequeña y puñado de maní natural sin sal.',
+        porcionesIdeales: '1 fruta entera + 20 g frutos secos',
+      },
+      {
+        tipo: 'almuerzo',
+        nombre: 'Almuerzo',
+        horarioSugerido: '13:00',
+        descripcion: 'Salmón o trucha a la plancha, garbanzos con espinaca y tomate con oliva.',
+        porcionesIdeales: '150 g pescado azul + 1/2 taza garbanzos + 1 cda aceite de oliva',
+      },
+      {
+        tipo: 'merienda',
+        nombre: 'Merienda',
+        horarioSugerido: '16:30',
+        descripcion: 'Bastones de zanahoria y apio con hummus casero.',
+        porcionesIdeales: '1 taza bastones vegetales + 2 cdas hummus',
+      },
+      {
+        tipo: 'cena',
+        nombre: 'Cena',
+        horarioSugerido: '19:30',
+        descripcion: 'Crema natural de ahuyama y pollo desmechado con aguacate.',
+        porcionesIdeales: '1 plato mediano + 120 g pechuga desmechada',
+      },
+    ],
+  },
+  {
+    id: 'plan-sostenible',
+    nombre: 'Mantenimiento Metabólico Flexible',
+    objetivoClinico:
+      'Sostener hábitos saludables a largo plazo con alta saciedad y densidad nutricional.',
+    kcalEstimadas: 2050,
+    comidas: [
+      {
+        tipo: 'desayuno',
+        nombre: 'Desayuno',
+        horarioSugerido: '07:30',
+        descripcion: 'Tostada de pan masa madre con huevo pochado, espinaca y queso fresco.',
+        porcionesIdeales: '1 tajada masa madre + 2 huevos + hojas verdes',
+      },
+      {
+        tipo: 'media-manana',
+        nombre: 'Media mañana',
+        horarioSugerido: '10:30',
+        descripcion: 'Mandarina entera y semillas de calabaza.',
+        porcionesIdeales: '1–2 mandarinas + 1 cda semillas',
+      },
+      {
+        tipo: 'almuerzo',
+        nombre: 'Almuerzo',
+        horarioSugerido: '13:00',
+        descripcion: 'Lomo magro salteado con vegetales, papa criolla horneada y aguacate.',
+        porcionesIdeales: '150 g corte magro + 4 papas pequeñas con piel + ensalada',
+      },
+      {
+        tipo: 'merienda',
+        nombre: 'Merienda',
+        horarioSugerido: '16:30',
+        descripcion: 'Kéfir o kumis sin azúcar con arándanos frescos.',
+        porcionesIdeales: '150 ml bebida fermentada + 1/3 taza arándanos',
+      },
+      {
+        tipo: 'cena',
+        nombre: 'Cena',
+        horarioSugerido: '19:30',
+        descripcion: 'Tortilla de huevo con champiñones y calabacín.',
+        porcionesIdeales: '2 huevos + 1 taza vegetales salteados',
+      },
+    ],
+  },
+];
+
+const PACIENTES_INICIALES: readonly PacienteResumen[] = [
+  {
+    id: 1,
+    nombre: 'Jorge R.',
+    edad: 45,
+    diagnostico: 'Prediabetes (HbA1c 6,1 %) y sobrepeso central',
+    tallaCm: 172,
+    pesoInicialKg: 87.4,
+    pesoActualKg: 84.2,
+    adherenciaActual: 58,
+    adherenciaSemanaAnterior: 74,
+    proximoControl: '2026-11-28',
+    planAsignadoId: 'plan-glucemico',
+    planAsignadoNombre: 'Control Glucémico — Prediabetes Activa',
+  },
+  {
+    id: 2,
+    nombre: 'Elena Morales',
+    edad: 52,
+    diagnostico: 'Dislipidemia mixta e hipertensión controlada',
+    tallaCm: 161,
+    pesoInicialKg: 74.0,
+    pesoActualKg: 71.5,
+    adherenciaActual: 62,
+    adherenciaSemanaAnterior: 78,
+    proximoControl: '2026-11-26',
+    planAsignadoId: 'plan-cardio',
+    planAsignadoNombre: 'Cardioprotector Mediterráneo Adaptado',
+  },
+  {
+    id: 3,
+    nombre: 'Carlos Mendoza',
+    edad: 39,
+    diagnostico: 'Resistencia a la insulina e hígado graso grado I',
+    tallaCm: 178,
+    pesoInicialKg: 93.0,
+    pesoActualKg: 88.8,
+    adherenciaActual: 88,
+    adherenciaSemanaAnterior: 86,
+    proximoControl: '2026-12-03',
+    planAsignadoId: 'plan-glucemico',
+    planAsignadoNombre: 'Control Glucémico — Prediabetes Activa',
+  },
+  {
+    id: 4,
+    nombre: 'Lucía Fernández',
+    edad: 31,
+    diagnostico: 'Control nutricional gestacional trimestre II',
+    tallaCm: 165,
+    pesoInicialKg: 63.2,
+    pesoActualKg: 65.4,
+    adherenciaActual: 92,
+    adherenciaSemanaAnterior: 91,
+    proximoControl: '2026-12-01',
+    planAsignadoId: 'plan-sostenible',
+    planAsignadoNombre: 'Mantenimiento Metabólico Flexible',
+  },
+  {
+    id: 5,
+    nombre: 'Andrés Villamizar',
+    edad: 58,
+    diagnostico: 'Síndrome metabólico en remisión parcial',
+    tallaCm: 170,
+    pesoInicialKg: 85.0,
+    pesoActualKg: 80.5,
+    adherenciaActual: 85,
+    adherenciaSemanaAnterior: 84,
+    proximoControl: '2026-12-05',
+    planAsignadoId: 'plan-cardio',
+    planAsignadoNombre: 'Cardioprotector Mediterráneo Adaptado',
+  },
+  {
+    id: 6,
+    nombre: 'Mariana Duarte',
+    edad: 28,
+    diagnostico: 'Recomposición corporal y educación alimentaria',
+    tallaCm: 164,
+    pesoInicialKg: 68.5,
+    pesoActualKg: 65.9,
+    adherenciaActual: 91,
+    adherenciaSemanaAnterior: 90,
+    proximoControl: '2026-12-10',
+    planAsignadoId: 'plan-sostenible',
+    planAsignadoNombre: 'Mantenimiento Metabólico Flexible',
+  },
+];
+
+function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
+  return {
+    1: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 87.4, adherenciaPorcentaje: 82 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 86.9, adherenciaPorcentaje: 85 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 86.3, adherenciaPorcentaje: 80 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 85.8, adherenciaPorcentaje: 78 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 85.3, adherenciaPorcentaje: 76 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 84.9, adherenciaPorcentaje: 75 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 84.5, adherenciaPorcentaje: 74 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 84.2, adherenciaPorcentaje: 58 },
+    ],
+    2: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 74.0, adherenciaPorcentaje: 82 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 73.6, adherenciaPorcentaje: 80 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 73.2, adherenciaPorcentaje: 79 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 72.9, adherenciaPorcentaje: 78 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 72.5, adherenciaPorcentaje: 77 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 72.1, adherenciaPorcentaje: 78 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 71.8, adherenciaPorcentaje: 78 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 71.5, adherenciaPorcentaje: 62 },
+    ],
+    3: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 93.0, adherenciaPorcentaje: 80 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 92.3, adherenciaPorcentaje: 84 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 91.7, adherenciaPorcentaje: 85 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 91.1, adherenciaPorcentaje: 87 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 90.4, adherenciaPorcentaje: 86 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 89.8, adherenciaPorcentaje: 89 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 89.3, adherenciaPorcentaje: 86 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 88.8, adherenciaPorcentaje: 88 },
+    ],
+    4: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 63.2, adherenciaPorcentaje: 90 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 63.5, adherenciaPorcentaje: 91 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 63.8, adherenciaPorcentaje: 93 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 64.1, adherenciaPorcentaje: 92 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 64.4, adherenciaPorcentaje: 94 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 64.7, adherenciaPorcentaje: 91 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 65.1, adherenciaPorcentaje: 91 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 65.4, adherenciaPorcentaje: 92 },
+    ],
+    5: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 85.0, adherenciaPorcentaje: 79 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 84.3, adherenciaPorcentaje: 81 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 83.7, adherenciaPorcentaje: 83 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 83.0, adherenciaPorcentaje: 84 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 82.4, adherenciaPorcentaje: 85 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 81.8, adherenciaPorcentaje: 86 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 81.1, adherenciaPorcentaje: 84 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 80.5, adherenciaPorcentaje: 85 },
+    ],
+    6: [
+      { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 68.5, adherenciaPorcentaje: 88 },
+      { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 68.1, adherenciaPorcentaje: 89 },
+      { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 67.7, adherenciaPorcentaje: 90 },
+      { semana: 4, etiqueta: 'Sem 4', fecha: '2026-10-24', pesoKg: 67.3, adherenciaPorcentaje: 91 },
+      { semana: 5, etiqueta: 'Sem 5', fecha: '2026-10-31', pesoKg: 66.9, adherenciaPorcentaje: 90 },
+      { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 66.5, adherenciaPorcentaje: 92 },
+      { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 66.2, adherenciaPorcentaje: 90 },
+      { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 65.9, adherenciaPorcentaje: 91 },
+    ],
+  };
+}
+
+function crearRegistrosIniciales(): Record<number, RegistroComida[]> {
+  const fechasTresSemanas = [
+    '2026-11-01',
+    '2026-11-02',
+    '2026-11-03',
+    '2026-11-04',
+    '2026-11-05',
+    '2026-11-06',
+    '2026-11-07',
+    '2026-11-08',
+    '2026-11-09',
+    '2026-11-10',
+    '2026-11-11',
+    '2026-11-12',
+    '2026-11-13',
+    '2026-11-14',
+    '2026-11-15',
+    '2026-11-16',
+    '2026-11-17',
+    '2026-11-18',
+    '2026-11-19',
+    '2026-11-20',
+  ];
+
+  const resultado: Record<number, RegistroComida[]> = {};
+
+  for (const pac of PACIENTES_INICIALES) {
+    const lista: RegistroComida[] = [];
+    fechasTresSemanas.forEach((fecha, idx) => {
+      if (pac.id === 1 && (fecha === '2026-11-16' || fecha === '2026-11-19')) {
+        lista.push({
+          id: `reg-${pac.id}-${idx}-alm`,
+          pacienteId: pac.id,
+          fecha,
+          tipoComida: 'almuerzo',
+          nombreComida: 'Almuerzo',
+          cumplimiento: 'no-seguido',
+          nota: 'Almuerzo laboral fuera de casa',
+          estadoSincronizacion: 'sincronizado',
+          creadoEn: `${fecha}T13:15:00Z`,
+        });
+        return;
+      }
+
+      const cumplimiento: NivelCumplimiento = idx % 5 === 0 ? 'parcial' : 'completo';
+      lista.push({
+        id: `reg-${pac.id}-${idx}-des`,
+        pacienteId: pac.id,
+        fecha,
+        tipoComida: 'desayuno',
+        nombreComida: 'Desayuno',
+        cumplimiento,
+        estadoSincronizacion: 'sincronizado',
+        creadoEn: `${fecha}T07:45:00Z`,
+      });
+    });
+
+    if (pac.id === 1) {
+      lista.push(
+        {
+          id: 'reg-1-hoy-desayuno',
+          pacienteId: 1,
+          fecha: FECHA_HOY_SEMILLA,
+          tipoComida: 'desayuno',
+          nombreComida: 'Desayuno',
+          cumplimiento: 'completo',
+          nota: 'Arepa integral con huevos pericos y aguacate',
+          estadoSincronizacion: 'sincronizado',
+          creadoEn: `${FECHA_HOY_SEMILLA}T07:40:00Z`,
+        },
+        {
+          id: 'reg-1-hoy-media-manana',
+          pacienteId: 1,
+          fecha: FECHA_HOY_SEMILLA,
+          tipoComida: 'media-manana',
+          nombreComida: 'Media mañana',
+          cumplimiento: 'parcial',
+          nota: 'Yogur natural sin almendras',
+          estadoSincronizacion: 'sincronizado',
+          creadoEn: `${FECHA_HOY_SEMILLA}T10:35:00Z`,
+        }
+      );
+    }
+
+    resultado[pac.id] = lista;
+  }
+
+  return resultado;
+}
+
+function crearValoracionesIniciales(): Record<number, ValoracionClinica> {
+  return {
+    1: {
+      id: 'val-1-inicial',
+      pacienteId: 1,
+      fecha: '2026-11-14',
+      datosGenerales: {
+        motivoConsulta: 'Control de prediabetes y reducción de perímetro abdominal',
+        gestante: false,
+        semanasGestacion: null,
+      },
+      antropometria: {
+        pesoKg: 84.2,
+        tallaCm: 172,
+        circunferenciaCinturaCm: 98,
+      },
+      laboratorios: {
+        glucosaAyunasMgDl: 108,
+        hba1cPorcentaje: 6.1,
+        trigliceridosMgDl: 165,
+      },
+      habitos: {
+        horasSueno: 6.5,
+        actividadFisicaMinSem: 120,
+        consumoAguaLitros: 1.8,
+      },
+      objetivos: {
+        metaPrincipal: 'Aumentar fibra en almuerzo y cena; caminar 30 min poscena',
+        proximoControlFecha: '2026-11-28',
+      },
+    },
+  };
+}
+
+export interface BaseDatosMemoria {
+  pacientes: PacienteResumen[];
+  plantillas: PlantillaPlan[];
+  evoluciones: Record<number, MedicionSemanal[]>;
+  registros: Record<number, RegistroComida[]>;
+  valoraciones: Record<number, ValoracionClinica>;
+}
+
+export function crearBaseDatosSemilla(): BaseDatosMemoria {
+  return {
+    pacientes: PACIENTES_INICIALES.map((p) => ({ ...p })),
+    plantillas: PLANTILLAS_PLAN_SEMILLA.map((pl) => ({
+      ...pl,
+      comidas: pl.comidas.map((c) => ({ ...c })),
+    })),
+    evoluciones: crearEvolucionInicial(),
+    registros: crearRegistrosIniciales(),
+    valoraciones: crearValoracionesIniciales(),
+  };
+}

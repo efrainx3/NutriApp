@@ -1,44 +1,21 @@
-# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
-
-# Compiled output
+# Dependencias y compilación
+/node_modules
 /dist
+/.angular/cache
 /tmp
 /out-tsc
-/bazel-out
 
-# Node
-/node_modules
-npm-debug.log
-yarn-error.log
+# Salida desplegada local (se conserva solo el manifiesto de ejemplo)
+/deploy/*
+!/deploy/shell/
+/deploy/shell/*
+!/deploy/shell/federation.manifest.example.json
 
-# IDEs and editors
-.idea/
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
+# Playwright
+/playwright-report
+/test-results
 
-# Visual Studio Code
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-!.vscode/mcp.json
-.history/*
-
-# Miscellaneous
-/.angular/cache
-.sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
-testem.log
-/typings
-__screenshots__/
-
-# System files
+# Sistema / IDE
 .DS_Store
 Thumbs.db
+*.log

@@ -3,6 +3,11 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "paths": {
+      "@nutriruta/contracts": ["./projects/contracts/src/public-api.ts"],
+      "@nutriruta/mock-api": ["./projects/mock-api/src/public-api.ts"],
+      "@nutriruta/ui": ["./projects/ui/src/public-api.ts"]
+    },
     "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
@@ -23,10 +28,46 @@
   "files": [],
   "references": [
     {
-      "path": "./tsconfig.app.json"
+      "path": "./projects/shell/tsconfig.app.json"
     },
     {
-      "path": "./tsconfig.spec.json"
+      "path": "./projects/shell/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/mfe-clinica/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/mfe-clinica/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/mfe-paciente/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/mfe-paciente/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/mfe-evolucion/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/mfe-evolucion/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/contracts/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/ui/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/mock-api/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/mock-api/tsconfig.spec.json"
     }
   ]
 }

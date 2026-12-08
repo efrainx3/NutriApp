@@ -376,6 +376,10 @@ type PestanaFicha = 'resumen' | 'valoracion' | 'plan' | 'registros';
         gap: var(--nr-space-4);
       }
 
+      .panel-contenido[hidden] {
+        display: none;
+      }
+
       .indicadores-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

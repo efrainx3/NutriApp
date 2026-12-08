@@ -126,6 +126,10 @@ body {
   outline-offset: var(--nr-focus-offset);
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .nr-tabular-nums {
   font-variant-numeric: tabular-nums;
 }

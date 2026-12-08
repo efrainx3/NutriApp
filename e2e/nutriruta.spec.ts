@@ -37,8 +37,9 @@ test.describe('NutriRuta Microfrontends — Flujos E2E y Accesibilidad', () => {
     await expect(primerPaciente).toContainText('Jorge R.');
     await expect(primerPaciente).toContainText('Requiere atención');
 
-    // Accesibilidad de lista y ficha (Resumen)
+    // Accesibilidad de lista y ficha (Resumen): solo el tab activo debe ser visible
     await expect(page.getByText(/Bajó 3,2 kg en 8 semanas/i)).toBeVisible();
+    await expect(page.locator('#val-peso')).toBeHidden();
     await verificarAccesibilidadSinGraves(page, 'Lista y Ficha Resumen');
   });
 

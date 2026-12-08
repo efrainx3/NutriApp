@@ -2,9 +2,36 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import angular from 'angular-eslint';
 
+function reglaFronteraMfe(proyectoActual, proyectosProhibidos) {
+  const patrones = proyectosProhibidos.flatMap((p) => [
+    `**/${p}/**`,
+    `../${p}/**`,
+    `../../${p}/**`,
+    `../../../${p}/**`,
+    `projects/${p}/**`,
+  ]);
+
+  return {
+    files: [`projects/${proyectoActual}/**/*.ts`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: patrones,
+              message: `Regla de frontera MFE: "${proyectoActual}" no puede importar código de otro microfrontend (${proyectosProhibidos.join(', ')}). Usa @nutriruta/contracts, @nutriruta/ui o eventos de integración.`,
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
 export default tseslint.config(
   {
-    files: ['src/**/*.ts'],
+    files: ['projects/**/*.ts'],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommended,
@@ -16,38 +43,15 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  reglaFronteraMfe('shell', ['mfe-clinica', 'mfe-paciente', 'mfe-evolucion']),
+  reglaFronteraMfe('mfe-clinica', ['shell', 'mfe-paciente', 'mfe-evolucion']),
+  reglaFronteraMfe('mfe-paciente', ['shell', 'mfe-clinica', 'mfe-evolucion']),
+  reglaFronteraMfe('mfe-evolucion', ['shell', 'mfe-clinica', 'mfe-paciente']),
+  reglaFronteraMfe('contracts', ['shell', 'mfe-clinica', 'mfe-paciente', 'mfe-evolucion', 'ui', 'mock-api']),
+  reglaFronteraMfe('ui', ['shell', 'mfe-clinica', 'mfe-paciente', 'mfe-evolucion', 'mock-api']),
+  reglaFronteraMfe('mock-api', ['shell', 'mfe-clinica', 'mfe-paciente', 'mfe-evolucion', 'ui']),
   {
-    files: ['src/app/features/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                '**/features/registro/**',
-                '**/features/pacientes/**',
-                '**/features/valoracion/**',
-                '**/features/planes/**',
-                '../registro/**',
-                '../pacientes/**',
-                '../valoracion/**',
-                '../planes/**',
-                '../../registro/**',
-                '../../pacientes/**',
-                '../../valoracion/**',
-                '../../planes/**',
-              ],
-              message:
-                'Regla de arquitectura Flux: Los módulos de features/ no pueden importarse entre sí, salvo evolucion (compartido).',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/**/*.html'],
+    files: ['projects/**/*.html'],
     extends: [...angular.configs.templateRecommended],
     rules: {},
   }

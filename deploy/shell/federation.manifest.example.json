@@ -1,0 +1,5 @@
+{
+  "mfe-clinica": "/mfe/clinica/1.4.0/remoteEntry.json",
+  "mfe-paciente": "/mfe/paciente/2.1.0/remoteEntry.json",
+  "mfe-evolucion": "/mfe/evolucion/1.0.3/remoteEntry.json"
+}

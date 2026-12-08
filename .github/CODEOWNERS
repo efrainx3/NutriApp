@@ -1,0 +1,10 @@
+# Propiedad de dominios y gobernanza de microfrontends — NutriRuta
+/projects/shell/          @equipo-plataforma
+/projects/mfe-clinica/    @equipo-experiencia-clinica
+/projects/mfe-paciente/   @equipo-experiencia-paciente
+/projects/mfe-evolucion/  @equipo-analitica
+/projects/ui/             @equipo-plataforma
+/projects/contracts/      @equipo-plataforma @equipo-experiencia-clinica @equipo-experiencia-paciente @equipo-analitica
+/projects/mock-api/       @equipo-plataforma
+/scripts/                 @equipo-plataforma
+/docs/adr/                @equipo-plataforma

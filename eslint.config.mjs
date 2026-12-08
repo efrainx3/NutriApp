@@ -51,6 +51,24 @@ export default tseslint.config(
   reglaFronteraMfe('ui', ['shell', 'mfe-clinica', 'mfe-paciente', 'mfe-evolucion', 'mock-api']),
   reglaFronteraMfe('mock-api', ['shell', 'mfe-clinica', 'mfe-paciente', 'mfe-evolucion', 'ui']),
   {
+    files: ['docs/ejemplos/import-prohibido.ts'],
+    extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/projects/mfe-*/**', '**/mfe-clinica/**', '**/mfe-paciente/**', '**/mfe-evolucion/**'],
+              message:
+                'Regla de frontera MFE: ningún microfrontend puede importar código interno de otro microfrontend. Usa @nutriruta/contracts, @nutriruta/ui o eventos de integración.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['projects/**/*.html'],
     extends: [...angular.configs.templateRecommended],
     rules: {},

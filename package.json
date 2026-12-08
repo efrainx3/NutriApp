@@ -19,6 +19,7 @@
     "serve:deploy": "node scripts/servir-deploy.mjs",
     "check:versiones": "node scripts/check-versiones.mjs",
     "lint": "eslint projects/",
+    "lint:fronteras-demo": "eslint docs/ejemplos/import-prohibido.ts",
     "test": "ng test @nutriruta/contracts --watch=false && ng test @nutriruta/ui --watch=false && ng test @nutriruta/mock-api --watch=false && ng test shell --watch=false && ng test mfe-evolucion --watch=false && ng test mfe-paciente --watch=false && ng test mfe-clinica --watch=false",
     "e2e": "playwright test"
   },

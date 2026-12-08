@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   NOMBRES_EVENTOS_INTEGRACION,
+  RUTAS,
   VERSION_CONTRATO_EVENTOS,
   calcularCambioPeso,
   calcularImc,
@@ -12,7 +13,13 @@ import {
   requiereAtencion,
 } from '../public-api';
 
-describe('@nutriruta/contracts — Contratos de eventos de integración', () => {
+describe('@nutriruta/contracts — Contratos de rutas y eventos de integración', () => {
+  it('fija las rutas públicas entre dominios en RUTAS', () => {
+    expect(RUTAS.login).toBe('/login');
+    expect(RUTAS.profesional).toBe('/profesional');
+    expect(RUTAS.paciente).toBe('/paciente');
+  });
+
   it('fija los 4 nombres de eventos de integración y la versión 1', () => {
     expect(VERSION_CONTRATO_EVENTOS).toBe(1);
     expect(NOMBRES_EVENTOS_INTEGRACION).toEqual([

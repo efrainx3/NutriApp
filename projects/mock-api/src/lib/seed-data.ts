@@ -1,4 +1,5 @@
 import {
+  IndicadoresPaciente,
   MedicionSemanal,
   NivelCumplimiento,
   PacienteResumen,
@@ -6,6 +7,11 @@ import {
   RegistroComida,
   UsuarioDemo,
   ValoracionClinica,
+  calcularCambioPeso,
+  calcularImc,
+  calcularProgresoSemanalDias,
+  clasificarImc,
+  requiereAtencion,
 } from '@nutriruta/contracts';
 
 export const FECHA_HOY_SEMILLA = '2026-11-21';
@@ -160,7 +166,50 @@ export const PLANTILLAS_PLAN_SEMILLA: readonly PlantillaPlan[] = [
   },
 ];
 
-const PACIENTES_INICIALES: readonly PacienteResumen[] = [
+type PacienteBaseSemilla = Omit<
+  PacienteResumen,
+  'imcActual' | 'clasificacionImc' | 'cambioPesoKg' | 'requiereAtencion'
+>;
+
+export function enriquecerPaciente(base: PacienteBaseSemilla): PacienteResumen {
+  const imc = calcularImc(base.pesoActualKg, base.tallaCm) ?? 0;
+  const cambioPesoKg = Math.round((base.pesoActualKg - base.pesoInicialKg) * 10) / 10;
+  return {
+    ...base,
+    imcActual: imc,
+    clasificacionImc: clasificarImc(imc),
+    cambioPesoKg,
+    requiereAtencion: requiereAtencion(base.adherenciaActual, base.adherenciaSemanaAnterior),
+  };
+}
+
+export function construirIndicadoresPaciente(
+  paciente: PacienteResumen,
+  mediciones: readonly MedicionSemanal[],
+  registrosSemana: readonly RegistroComida[]
+): IndicadoresPaciente {
+  const pesos = mediciones.map((m) => m.pesoKg);
+  const cambioNutri = calcularCambioPeso(pesos, 'Nutricionista');
+  const cambioPac = calcularCambioPeso(pesos, 'Paciente');
+  const progreso = calcularProgresoSemanalDias(registrosSemana, 7);
+
+  return {
+    imcActual: paciente.imcActual,
+    clasificacionImc: paciente.clasificacionImc,
+    pesoActualKg: paciente.pesoActualKg,
+    cambioPesoKg: cambioNutri.diferenciaKg,
+    resumenPesoNutricionista: cambioNutri.textoResumen,
+    resumenPesoPaciente: cambioPac.textoResumen,
+    adherenciaActual: paciente.adherenciaActual,
+    adherenciaSemanaAnterior: paciente.adherenciaSemanaAnterior,
+    requiereAtencion: paciente.requiereAtencion,
+    diasCumplidosSemana: progreso.diasCumplidos,
+    totalDiasSemana: progreso.totalDias,
+    mensajeProgresoSemanal: progreso.mensajePositivo,
+  };
+}
+
+const PACIENTES_BASE: readonly PacienteBaseSemilla[] = [
   {
     id: 1,
     nombre: 'Jorge R.',
@@ -247,9 +296,21 @@ const PACIENTES_INICIALES: readonly PacienteResumen[] = [
   },
 ];
 
+const PACIENTES_INICIALES: readonly PacienteResumen[] = PACIENTES_BASE.map(enriquecerPaciente);
+
+function conImc(
+  tallaCm: number,
+  filas: readonly Omit<MedicionSemanal, 'imc'>[]
+): MedicionSemanal[] {
+  return filas.map((f) => ({
+    ...f,
+    imc: calcularImc(f.pesoKg, tallaCm) ?? 0,
+  }));
+}
+
 function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
   return {
-    1: [
+    1: conImc(172, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 87.4, adherenciaPorcentaje: 82 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 86.9, adherenciaPorcentaje: 85 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 86.3, adherenciaPorcentaje: 80 },
@@ -258,8 +319,8 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 84.9, adherenciaPorcentaje: 75 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 84.5, adherenciaPorcentaje: 74 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 84.2, adherenciaPorcentaje: 58 },
-    ],
-    2: [
+    ]),
+    2: conImc(161, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 74.0, adherenciaPorcentaje: 82 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 73.6, adherenciaPorcentaje: 80 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 73.2, adherenciaPorcentaje: 79 },
@@ -268,8 +329,8 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 72.1, adherenciaPorcentaje: 78 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 71.8, adherenciaPorcentaje: 78 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 71.5, adherenciaPorcentaje: 62 },
-    ],
-    3: [
+    ]),
+    3: conImc(178, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 93.0, adherenciaPorcentaje: 80 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 92.3, adherenciaPorcentaje: 84 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 91.7, adherenciaPorcentaje: 85 },
@@ -278,8 +339,8 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 89.8, adherenciaPorcentaje: 89 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 89.3, adherenciaPorcentaje: 86 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 88.8, adherenciaPorcentaje: 88 },
-    ],
-    4: [
+    ]),
+    4: conImc(165, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 63.2, adherenciaPorcentaje: 90 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 63.5, adherenciaPorcentaje: 91 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 63.8, adherenciaPorcentaje: 93 },
@@ -288,8 +349,8 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 64.7, adherenciaPorcentaje: 91 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 65.1, adherenciaPorcentaje: 91 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 65.4, adherenciaPorcentaje: 92 },
-    ],
-    5: [
+    ]),
+    5: conImc(170, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 85.0, adherenciaPorcentaje: 79 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 84.3, adherenciaPorcentaje: 81 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 83.7, adherenciaPorcentaje: 83 },
@@ -298,8 +359,8 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 81.8, adherenciaPorcentaje: 86 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 81.1, adherenciaPorcentaje: 84 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 80.5, adherenciaPorcentaje: 85 },
-    ],
-    6: [
+    ]),
+    6: conImc(164, [
       { semana: 1, etiqueta: 'Sem 1', fecha: '2026-10-03', pesoKg: 68.5, adherenciaPorcentaje: 88 },
       { semana: 2, etiqueta: 'Sem 2', fecha: '2026-10-10', pesoKg: 68.1, adherenciaPorcentaje: 89 },
       { semana: 3, etiqueta: 'Sem 3', fecha: '2026-10-17', pesoKg: 67.7, adherenciaPorcentaje: 90 },
@@ -308,7 +369,7 @@ function crearEvolucionInicial(): Record<number, MedicionSemanal[]> {
       { semana: 6, etiqueta: 'Sem 6', fecha: '2026-11-07', pesoKg: 66.5, adherenciaPorcentaje: 92 },
       { semana: 7, etiqueta: 'Sem 7', fecha: '2026-11-14', pesoKg: 66.2, adherenciaPorcentaje: 90 },
       { semana: 8, etiqueta: 'Sem 8', fecha: '2026-11-21', pesoKg: 65.9, adherenciaPorcentaje: 91 },
-    ],
+    ]),
   };
 }
 

@@ -7,11 +7,18 @@ import {
   RegistroComida,
   TipoComida,
   ValoracionClinica,
+  calcularImc,
   calcularPorcentajeAdherencia,
   escuchar,
 } from '@nutriruta/contracts';
 import { delay, of, throwError } from 'rxjs';
-import { BaseDatosMemoria, FECHA_HOY_SEMILLA, crearBaseDatosSemilla } from './seed-data';
+import {
+  BaseDatosMemoria,
+  FECHA_HOY_SEMILLA,
+  construirIndicadoresPaciente,
+  crearBaseDatosSemilla,
+  enriquecerPaciente,
+} from './seed-data';
 
 export interface MockApiConfig {
   latenciaMinMs: number;
@@ -168,10 +175,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
 
   // GET /api/pacientes/:id/evolucion
   if (req.method === 'GET' && subrecurso === 'evolucion') {
+    const mediciones = (db.evoluciones[pacienteId] ?? []).map((m) => ({ ...m }));
+    const registrosSemana = (db.registros[pacienteId] ?? []).filter((r) => r.fecha >= '2026-11-15');
     const data: EvolucionPacienteData = {
       pacienteId,
       tallaCm: paciente.tallaCm,
-      mediciones: (db.evoluciones[pacienteId] ?? []).map((m) => ({ ...m })),
+      indicadores: construirIndicadoresPaciente(paciente, mediciones, registrosSemana),
+      mediciones,
     };
     return responder(data);
   }
@@ -230,10 +240,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
 
     const semana = db.registros[pacienteId].filter((r) => r.fecha >= '2026-11-15');
     const nuevaAdherencia = calcularPorcentajeAdherencia(semana);
-    db.pacientes[pacienteIdx] = {
+    db.pacientes[pacienteIdx] = enriquecerPaciente({
       ...paciente,
       adherenciaActual: nuevaAdherencia,
-    };
+    });
 
     const evo = db.evoluciones[pacienteId];
     if (evo && evo.length > 0) {
@@ -255,12 +265,12 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     };
     db.valoraciones[pacienteId] = valoracion;
 
-    db.pacientes[pacienteIdx] = {
+    db.pacientes[pacienteIdx] = enriquecerPaciente({
       ...paciente,
       pesoActualKg: valoracion.antropometria.pesoKg,
       tallaCm: valoracion.antropometria.tallaCm,
       proximoControl: valoracion.objetivos.proximoControlFecha,
-    };
+    });
 
     const evo = db.evoluciones[pacienteId] ?? [];
     if (evo.length > 0) {
@@ -268,6 +278,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
       evo[evo.length - 1] = {
         ...ultima,
         pesoKg: valoracion.antropometria.pesoKg,
+        imc: calcularImc(valoracion.antropometria.pesoKg, valoracion.antropometria.tallaCm) ?? ultima.imc,
       };
     }
 

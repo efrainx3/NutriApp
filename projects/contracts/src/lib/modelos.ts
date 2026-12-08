@@ -47,7 +47,23 @@ export interface MedicionSemanal {
   readonly etiqueta: string; // 'Sem 1' .. 'Sem 8'
   readonly fecha: string;
   readonly pesoKg: number;
+  readonly imc: number;
   readonly adherenciaPorcentaje: number;
+}
+
+export interface IndicadoresPaciente {
+  readonly imcActual: number;
+  readonly clasificacionImc: string;
+  readonly pesoActualKg: number;
+  readonly cambioPesoKg: number;
+  readonly resumenPesoNutricionista: string;
+  readonly resumenPesoPaciente: string;
+  readonly adherenciaActual: number;
+  readonly adherenciaSemanaAnterior: number;
+  readonly requiereAtencion: boolean;
+  readonly diasCumplidosSemana: number;
+  readonly totalDiasSemana: number;
+  readonly mensajeProgresoSemanal: string;
 }
 
 export interface ValoracionClinica {
@@ -88,8 +104,12 @@ export interface PacienteResumen {
   readonly tallaCm: number;
   readonly pesoActualKg: number;
   readonly pesoInicialKg: number;
+  readonly imcActual: number;
+  readonly clasificacionImc: string;
+  readonly cambioPesoKg: number;
   readonly adherenciaActual: number;
   readonly adherenciaSemanaAnterior: number;
+  readonly requiereAtencion: boolean;
   readonly proximoControl: string;
   readonly planAsignadoId: string;
   readonly planAsignadoNombre: string;
@@ -104,6 +124,7 @@ export interface FichaPacienteDetalle {
 export interface EvolucionPacienteData {
   readonly pacienteId: number;
   readonly tallaCm: number;
+  readonly indicadores: IndicadoresPaciente;
   readonly mediciones: readonly MedicionSemanal[];
 }
 

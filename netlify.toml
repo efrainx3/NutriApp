@@ -1,10 +1,19 @@
 [build]
-  # Install dependencies if they are missing (e.g. fresh environments), then build.
-  command = "([ -x node_modules/.bin/ng ] || npm ci) && npm run build"
-  # Angular's application builder writes browser files to dist/<project>/browser
-  publish = "dist/nutriruta/browser"
+  # Compila el shell y los 3 microfrontends, los publica en deploy/ (scripts/publicar.mjs)
+  # y ensambla el sitio de un solo origen en dist/shell (scripts/preparar-netlify.mjs).
+  command = "npm run build:netlify"
+  # El plugin @netlify/angular-runtime exige "dist/shell" (proyecto por defecto con
+  # el builder de Native Federation). Contiene shell en / y remotos en /mfe/.
+  publish = "dist/shell"
 
-# Single-page app fallback so client-side routes resolve to index.html
+# El manifiesto de federación no debe cachearse: revertir una versión solo lo modifica a él.
+[[headers]]
+  for = "/federation.manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Fallback SPA: las rutas del cliente resuelven a index.html
+# (los archivos existentes, como /mfe/..., se sirven antes que esta regla).
 [[redirects]]
   from = "/*"
   to = "/index.html"

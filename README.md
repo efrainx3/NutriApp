@@ -1,142 +1,148 @@
-# NutriRuta — Prototipo Funcional de Microfrontends
+# NutriRuta — Prototipo Funcional con Arquitectura Flux y NgRx SignalStore
 
-Prototipo funcional de **NutriRuta** con arquitectura de **microfrontends por dominio** usando **Angular 22**, **Native Federation v4**, **NgRx SignalStore + Events (`provideDispatcher()`)**, **PWA (Service Worker)**, **accesibilidad WCAG 2.2 AA** y **despliegue/rollback independiente simulado**.
+**NutriRuta** es una aplicación web académica (SPA) que conecta al nutricionista con su paciente entre consultas, construida estrictamente bajo el patrón arquitectónico **Flux** utilizando **Angular 22** (componentes standalone, Signals).
 
-## Arquitectura general
+Para efectos del ejercicio de prueba, se cuenta con dos roles de ejemplo conectados a la misma base de datos simulada en memoria:
+1. **App del paciente (`Jorge R.`, 45 años, prediabetes)**: diseño *mobile-first* (ancho base `375 px`), orientada a que el paciente registre su día en **menos de 60 segundos** con un solo toque, operación sin conexión respaldada en IndexedDB nativo y gráficas accesibles de progreso.
+2. **Panel del nutricionista (`Dra. Camila Restrepo`, ~60 pacientes)**: diseño de escritorio (`≥ 1280 px`), operable 100 % con teclado, con directorio priorizado por baja adherencia («Requiere atención»), ficha clínica con indicadores calculados al instante (`computed()`), formulario reactivo tipado de valoración en 5 secciones y asignación de planes.
+
+---
+
+## 1. Requisitos e Instalación
+
+El proyecto no requiere pasos manuales ni servidores externos.
+
+- **Node.js**: `v22 LTS` o `v24 LTS` (probado con `v24.15.0`)
+- **Gestor de paquetes**: `npm` (`v11+`)
+
+```bash
+# 1. Instalar dependencias
+npm install
+
+# 2. Iniciar servidor de desarrollo (http://localhost:4200)
+npm start
+
+# 3. Compilar para producción (TypeScript en modo strict, 0 errores y 0 warnings)
+npm run build
+
+# 4. Ejecutar suite de pruebas unitarias (Vitest)
+npm test
+
+# 5. Ejecutar análisis estático y validación de fronteras entre features (ESLint)
+npm run lint
+```
+
+---
+
+## 2. Versiones Exactas y Notas de API (`@ngrx/signals/events`)
+
+| Paquete | Versión instalada | Uso en NutriRuta |
+|---|---|---|
+| `@angular/core` / `@angular/cli` | `22.3.0` | Componentes standalone, Signals (`signal`, `computed`, `input()`, `output()`), `provideZonelessChangeDetection()`, Reactive Forms tipados |
+| `@ngrx/signals` | `22.0.1` | `signalStore`, `withState`, `withComputed`, `type` y plugin `@ngrx/signals/events` (`eventGroup`, `withReducer`, `on`, `withEventHandlers`, `Events`, `Dispatcher`, `injectDispatch`) |
+| `@ngrx/operators` | `22.0.1` | `mapResponse` en manejadores de eventos |
+| `@angular-architects/ngrx-toolkit` | `21.0.1` | `withDevtools` / `withDevToolsStub` activado **únicamente en desarrollo** (`isDevMode()`) |
+| `vitest` | `5.0.0` | Runner de pruebas unitarias configurado por Angular CLI |
+| `eslint` / `angular-eslint` | `10.15.0` / `22.8.0` | Regla `no-restricted-imports` que prohíbe importaciones cruzadas entre carpetas de `features/` (salvo `evolucion`, que es compartido) |
+
+---
+
+## 3. Arquitectura Flux Unidireccional
+
+El estado de dominio **solo** cambia cuando un store procesa un evento mediante funciones puras en `withReducer`. Ningún componente llama a `ApiService` ni utiliza `patchState`.
+
+### Diagrama del flujo Flux en Mermaid
 
 ```mermaid
-flowchart TB
-  subgraph Browser["Navegador (Composición en tiempo de ejecución)"]
-    Manifest["federation.manifest.json\n(resolución dinámica)"]
-    Shell["shell (puerto 4200)\nSesión · SESION_PORT · CARGADOR_REMOTO · Layout · Fallback · PWA"]
-    Bus["Bus de integración (window CustomEvent v1)\nnr:sesion-cerrada · nr:valoracion-confirmada\nnr:registro-sincronizado · nr:conexion-cambiada"]
-
-    Clinica["mfe-clinica (4201)\n./routes (RUTAS.profesional)\nClinicaStore + provideDispatcher()"]
-    Paciente["mfe-paciente (4202)\n./routes (RUTAS.paciente)\nPacienteStore + provideDispatcher() + IndexedDB"]
-    Evolucion["mfe-evolucion (4203)\n./ResumenIndicadores y ./GraficaEvolucion\nEvolucionStore + provideDispatcher()"]
-
-    Manifest --> Shell
-    Shell -->|"cargarRemoto()"| Clinica
-    Shell -->|"cargarRemoto()"| Paciente
-    Clinica -->|"CARGADOR_REMOTO"| Evolucion
-    Paciente -->|"CARGADOR_REMOTO"| Evolucion
-    Shell <--> Bus
-    Clinica <--> Bus
-    Paciente <--> Bus
-    Evolucion <--> Bus
+flowchart LR
+  subgraph Vista["Capa de Vista (Pages & Presentational UI)"]
+    P["Componente Presentacional\ninput() / output()\nTokens --nr-* y WCAG 2.2 AA"]
+    C["Contenedor / Página\ninjectDispatch(EventGroup)\nLee Signals del Store"]
   end
 
-  subgraph Shared["Librerías compartidas (singleton estricto)"]
-    Contracts["@nutriruta/contracts\nRUTAS · SESION_PORT · CARGADOR_REMOTO · Eventos · DTO"]
-    UI["@nutriruta/ui\nTokens --nr-* · nr-boton · nr-tarjeta-indicador · nr-aviso · nr-barra-navegacion"]
-    MockApi["@nutriruta/mock-api (solo demo)\nHttpInterceptorFn en /api/... (fuente única de cálculo)"]
+  subgraph Flux["Flujo Unidireccional Flux (@ngrx/signals/events)"]
+    E["Evento Tipado en Pasado\n*PageEvents / *ApiEvents / RedEvents"]
+    D["Dispatcher\nBus Global de Eventos"]
+    R["Store (withReducer)\nFunciones Puras + withComputed()"]
+    H["Manejadores (withEventHandlers)\nEfectos Secundarios RxJS"]
   end
 
-  Shell --> Contracts
-  Shell --> UI
-  Shell --> MockApi
-  Clinica --> Contracts
-  Clinica --> UI
-  Paciente --> Contracts
-  Paciente --> UI
-  Evolucion --> Contracts
-  Evolucion --> UI
+  subgraph Infra["Core (Infraestructura y Persistencia)"]
+    API["ApiService + MockBackendInterceptor\nLatencia 300-800 ms y Semilla en Memoria"]
+    IDB["OfflineQueueService (IndexedDB)\nCola FIFO de Registros Pendientes"]
+  end
+
+  P -- "output() interacción usuario" --> C
+  C -- "despacha hecho en pasado" --> E
+  E --> D
+  D -- "1. Transición síncrona pura" --> R
+  R -- "Actualiza Signals reactivos" --> C
+  C -- "input() actualiza vista" --> P
+  D -- "2. Notifica stream Events.on()" --> H
+  H -- "HTTP Online" --> API
+  H -- "Sin conexión (status 0)" --> IDB
+  API -- "Respuesta / Error" --> H
+  IDB -- "Reconexión FIFO" --> H
+  H -- "Emite nuevo evento (*ApiEvents)" --> D
 ```
 
-## Dominios, puertos y equipos
+### Tabla de responsabilidades por capa
 
-| Aplicación | Dominio | Puerto dev | Expone | Equipo dueño (`CODEOWNERS`) |
+| Capa | Responsabilidad en NutriRuta | Prohibido (validado por revisión y ESLint) |
+|---|---|---|
+| **Presentacional (`components/` y `shared/ui/`)** | Recibir datos con `input()`, emitir interacciones con `output()`, aplicar tokens semánticos `--nr-*` y atributos de accesibilidad WCAG 2.2 AA | Inyectar stores, `ApiService` o servicios de negocio |
+| **Contenedor / Página (`pages/`)** | Leer señales de los stores, despachar eventos con `injectDispatch`, gestionar estado efímero de UI en `signal()` local y componer componentes presentacionales | Llamar a `ApiService`, calcular indicadores clínicos o usar `patchState` |
+| **Eventos (`*.events.ts`)** | Describir hechos ocurridos con payload tipado, nombrados **en pasado** y agrupados por origen (`*PageEvents`, `*ApiEvents`, `SessionEvents`, `RedEvents`) | Nombres imperativos tipo `setX` o `updateAll` |
+| **Store de dominio (`*.store.ts`)** | Ser dueño del estado de su dominio con `withState`, `withReducer` (funciones puras), `withComputed` y reaccionar a `sesionCerrada` volviendo al estado inicial | Realizar llamadas HTTP, acceder al DOM, modificar otro store o exponer métodos públicos que muten el estado |
+| **Manejadores (`*.handlers.ts`)** | Ejecutar efectos secundarios en `withEventHandlers`: llamadas HTTP a `ApiService`, encolamiento offline en IndexedDB y reintentos FIFO al reconectar, emitiendo eventos `*ApiEvents` | Modificar el estado del store directamente |
+| **Core (`core/`)** | `ApiService`, `mockBackendInterceptor` (estado compartido en memoria), `errorInterceptor`, `SessionStore`, `roleGuard`, `OfflineQueueService` (IndexedDB nativo) y `ConnectivityService` | Contener reglas de negocio de componentes |
+
+---
+
+## 4. Catálogo Final de Eventos
+
+Todos los eventos están nombrados **en pasado** y agrupados con `eventGroup`:
+
+| Origen (`source`) | Evento | Quién lo emite | Stores que reaccionan (`withReducer`) | Manejador (`withEventHandlers`) |
 |---|---|---|---|---|
-| `shell` | Plataforma: login, consentimiento, `SESION_PORT`, layout, `cargarRemoto()`, diagnóstico, PWA | 4200 | — (host) | `@equipo-plataforma` |
-| `mfe-clinica` | Gestión clínica: lista priorizada, ficha, valoración en 5 secciones, planes | 4201 | `./routes` (`/profesional`) | `@equipo-experiencia-clinica` |
-| `mfe-paciente` | Seguimiento diario móvil: Hoy, registro optimista, Mi plan, Progreso, cola IndexedDB | 4202 | `./routes` (`/paciente`) | `@equipo-experiencia-paciente` |
-| `mfe-evolucion` | Evolución y analítica: presentación de indicadores (IMC, cambio de peso, adherencia) y series SVG accesibles | 4203 | `./ResumenIndicadores` y `./GraficaEvolucion` | `@equipo-analitica` |
+| `Sesión` | `sesionIniciada` | `LoginPageComponent` | `SessionStore` (guarda usuario y consentimiento en memoria) | Navega a `/paciente/hoy` o `/profesional` según el rol |
+| `Sesión` | `sesionCerrada` | Barra superior / Perfil | **Todos los stores** (`SessionStore`, `RegistrosStore`, `EvolucionStore`, `PacientesStore`, `ValoracionStore`, `PlanesStore`) vuelven a su estado inicial | Limpia la cola de IndexedDB y navega a `/login` |
+| `Registro Page` | `hoyAbierta` | `PacienteShellPageComponent` | `RegistrosStore` (`cargando: true`) | `GET /api/paciente/hoy` → emite `hoyCargado` o `hoyFallido` |
+| `Registro Page` | `comidaRegistrada` | `RegistrarComidaPageComponent` | `RegistrosStore`: agrega registro con estado `pendiente` (**optimista** y mensaje `Registro guardado`) | Despacha `adherenciaRecalculadaPorRegistro`; hace `POST /api/registros` o guarda en `OfflineQueueService` si no hay red |
+| `Registro Page` | `avisoLimpiado` | Vista paciente | `RegistrosStore`: limpia banners de aviso | — |
+| `Registro API` | `hoyCargado` / `hoyFallido` | Manejador de registro | `RegistrosStore`: hidrata plan y registros del día conservando items en cola local | — |
+| `Registro API` | `registroGuardado` | Manejador de registro | `RegistrosStore`: marca el registro como `sincronizado` | — |
+| `Registro API` | `registroEncolado` | Manejador de registro | `RegistrosStore`: marca el registro como `en-cola` y muestra `Guardado sin conexión; se enviará al reconectar` | — |
+| `Registro API` | `registroFallido` | Manejador de registro | `RegistrosStore`: **revierte** el registro optimista y muestra mensaje de error empático sin culpa | — |
+| `Red` | `conexionPerdida` | `ConnectivityService` | — | — |
+| `Red` | `conexionRecuperada` | `ConnectivityService` | `RegistrosStore`: pasa `estadoCola` a `reintentando` | Lee `OfflineQueueService` en orden **FIFO**, hace `POST /api/registros`, elimina de IndexedDB y emite `registroGuardado` por cada ítem |
+| `Red` | `simulacionOfflineCambiada` / `forzarErrorApiCambiado` | `ConnectivityService` | Registrados en bus de eventos / DevTools | — |
+| `Evolución Page` | `evolucionSolicitada` | `PacienteShell` / `PacientesHandlers` | `EvolucionStore` (`cargando: true`) | `GET /api/pacientes/:id/evolucion` → emite `evolucionCargada` |
+| `Evolución API` | `evolucionCargada` / `evolucionFallida` | Manejador de evolución | `EvolucionStore`: actualiza serie de 8 semanas de peso y adherencia | — |
+| `Evolución API` | `adherenciaRecalculadaPorRegistro` | Manejador de registro | `EvolucionStore`: recalcula adherencia semanal inmediatamente | — |
+| `Evolución API` | `medicionAgregadaPorValoracion` | Manejador de valoración | `EvolucionStore` (agrega medición) y `PacientesStore` (actualiza peso, talla y próximo control en ficha) | Refresca listado de pacientes |
+| `Evolución API` | `planPacienteActualizado` | Manejador de planes | `PacientesStore`: actualiza plan activo en la ficha del paciente | Refresca listado de pacientes |
+| `Pacientes Page` | `pacientesAbierta` | `PanelProfesionalPageComponent` | `PacientesStore` (`cargandoLista: true`) | `GET /api/pacientes` → emite `pacientesCargados` |
+| `Pacientes Page` | `fichaAbierta` | `PanelProfesionalPageComponent` | `PacientesStore` (`cargandoFicha: true`, selecciona paciente) | Despacha `evolucionSolicitada` y ejecuta `GET /api/pacientes/:id` + `GET /api/pacientes/:id/registros` |
+| `Pacientes Page` | `busquedaCambiada` | `PanelProfesionalPageComponent` | `PacientesStore`: actualiza `terminoBusqueda` para el `computed` de filtrado y prioridad | — |
+| `Pacientes API` | `pacientesCargados` / `fichaCargada` | Manejador de pacientes | `PacientesStore`: almacena lista de pacientes, ficha activa e historial de registros diarios | — |
+| `Valoración Page` | `valoracionEnviada` | `ValoracionPageComponent` | `ValoracionStore`: `guardando: true` (**pesimista**, no muta datos clínicos hasta confirmar) | `POST /api/valoraciones` → emite `valoracionConfirmada` o `valoracionRechazada` |
+| `Valoración API` | `valoracionConfirmada` / `valoracionRechazada` | Manejador de valoración | `ValoracionStore`: finaliza guardado y expone confirmación o error | — |
+| `Planes Page` | `plantillasSolicitadas` / `planAsignado` | `AsignarPlanPageComponent` | `PlanesStore`: `guardando: true` (**pesimista**) | `PUT /api/pacientes/:id/plan` → emite `planConfirmado` o `planRechazado` |
+| `Planes API` | `planConfirmado` / `planRechazado` | Manejador de planes | `PlanesStore`: finaliza guardado y muestra confirmación | — |
 
-## Versiones exactas utilizadas
+---
 
-- **Node / npm:** Node `v24.15.0` / npm `11.12.1`
-- **Angular:** `22.3.2` (`@angular/core`, `@angular/common`, `@angular/router`, `@angular/forms`, `@angular/service-worker`), `@angular/cli` / `@angular/build` `22.3.0`
-- **Native Federation:** `@angular-architects/native-federation` `22.3.0` (**v4**)
-- **NgRx SignalStore + Events:** `@ngrx/signals` `22.0.1` (`provideDispatcher()` nativo), `@ngrx/operators` `22.0.1`
-- **Pruebas y calidad:** `vitest` `5.x`, `@playwright/test` `1.52+`, `@axe-core/playwright` `4.10+`, `eslint` `10.x`, `angular-eslint` `22.8.0`
+## 5. Decisiones Arquitectónicas Clave
 
-> **Nota sobre Native Federation v4 (Angular 22):** En v4, `federation.config.mjs` (ESM) usa `fromPackageJson()` y `mappingsFromWorkspace()` para compartir dependencias y librerías del monorepo como singletons estrictos. Además, el `loadRemoteModule` de nivel superior quedó marcado como `@deprecated` en favor del `loadRemoteModule` devuelto por `initFederation()`; el shell lo provee mediante el token `CARGADOR_REMOTO` de `@nutriruta/contracts` (ver [ADR-0002](docs/adr/0002-native-federation-composicion-cliente.md)).
+### 5.1. Estrategia Optimista vs. Pesimista
+- **Registro diario del paciente (`comidaRegistrada`) → Optimista**: El objetivo de negocio principal es que Jorge R. registre su comida en menos de 60 segundos, incluso en zonas con conectividad inestable desde su teléfono Android. Al tocar «Sí, completo», «Parcialmente» o «No lo seguí», el reducer agrega de inmediato el registro en estado `pendiente` y anuncia `"Registro guardado"` mediante una región `aria-live="polite"`. Si hay red, pasa a `sincronizado`; si no hay red, se guarda en IndexedDB y pasa a `en-cola`; si el servidor rechaza la petición (demostrable con el botón «Forzar error API»), el reducer revierte el registro optimista y muestra un mensaje sin culpa.
+- **Valoración clínica (`valoracionEnviada`) y Asignación de plan (`planAsignado`) → Pesimistas**: En el panel clínico de la Dra. Camila las decisiones médicas y antropométricas requieren confirmación transaccional del servidor antes de impactar la historia clínica. Mientras la petición está en vuelo, el store permanece en `guardando: true` (el botón muestra `"Guardando…"`), y solo tras recibir `valoracionConfirmada` o `planConfirmado` se actualizan el resumen del paciente y la serie de evolución.
 
-## Instalación y ejecución
-
-```bash
-npm install
-```
-
-### 1. Modo desarrollo (4 servidores simultáneos)
-
-```bash
-npm run start:all
-```
-
-Abre `http://localhost:4200`. También puedes arrancar cualquier microfrontend de forma aislada:
-
-```bash
-npm run start:mfe-paciente   # http://localhost:4202
-npm run start:mfe-clinica    # http://localhost:4201
-npm run start:mfe-evolucion  # http://localhost:4203
-```
-
-### 2. Modo «desplegado» en un solo origen (puerto 8080)
-
-```bash
-npm run build:all
-npm run deploy:inicial
-npm run serve:deploy
-```
-
-Abre `http://localhost:8080`. El despliegue inicial publica:
-- `shell` `1.0.0` → `/`
-- `mfe-clinica` `1.4.0` → `/mfe/clinica/1.4.0/remoteEntry.json`
-- `mfe-paciente` `2.1.0` → `/mfe/paciente/2.1.0/remoteEntry.json`
-- `mfe-evolucion` `1.0.3` → `/mfe/evolucion/1.0.3/remoteEntry.json`
-
-### Publicar y revertir una versión sin recompilar el shell
-
-```bash
-node scripts/publicar.mjs mfe-paciente 2.2.0
-# Recarga el navegador: aparece la etiqueta "Nuevo · v2.2.0" en Hoy
-
-node scripts/publicar.mjs --revertir mfe-paciente 2.1.0
-# Recarga el navegador: la etiqueta desaparece sin recompilar nada
-```
-
-Las versiones desplegadas son **inmutables**: intentar publicar de nuevo una versión existente falla con error.
-
-## Catálogo de contratos (`@nutriruta/contracts`)
-
-1. **Rutas públicas (`RUTAS`):** `RUTAS.login`, `RUTAS.profesional`, `RUTAS.paciente`, `RUTAS.pacienteHoy`, `RUTAS.pacienteRegistrar`, `RUTAS.pacientePlan`, `RUTAS.pacienteProgreso`, `RUTAS.pacientePerfil`.
-2. **Sesión (`SESION_PORT`):** señal de solo lectura provista por `shell`.
-3. **Entradas de componentes federados:** `EntradasResumenIndicadores` y `EntradasGraficaEvolucion`.
-4. **Eventos de integración (`window CustomEvent`, `version: 1`, solo identificadores, nunca datos clínicos):**
-
-| Evento | Payload (`+ version: 1`) | Emisor | Consumidores |
-|---|---|---|---|
-| `nr:sesion-cerrada` | `{ motivo: 'usuario' \| 'expiracion' }` | `shell` | `mfe-clinica`, `mfe-paciente` (vacía IndexedDB), `mfe-evolucion` |
-| `nr:valoracion-confirmada` | `{ pacienteId: number, valoracionId: string }` | `mfe-clinica` | `mfe-evolucion` (recarga indicadores y series) |
-| `nr:registro-sincronizado` | `{ pacienteId: number, fecha: string }` | `mfe-paciente` | `mfe-evolucion` (recarga adherencia y progreso semanal) |
-| `nr:conexion-cambiada` | `{ enLinea: boolean }` | `shell` | `mfe-paciente` (encola/sincroniza) y `mock-api` |
-
-## Gobernanza y calidad automatizada
-
-```bash
-npm run lint                 # Fronteras MFE en verde
-npm run lint:fronteras-demo  # Falla intencionalmente con docs/ejemplos/import-prohibido.ts
-npm run check:versiones      # Misma versión de @angular/core y @ngrx/signals + singletons
-npm test                     # Pruebas unitarias y de contrato Vitest en los 7 proyectos
-npm run build:all            # Compilación independiente con budgets por remoto
-npm run e2e                  # 7 escenarios Playwright + auditoría axe WCAG 2.2 AA
-```
-
-## Decisiones de arquitectura (ADR)
-
-- [ADR-0001: Microfrontends por dominio](docs/adr/0001-microfrontends-por-dominio.md)
-- [ADR-0002: Native Federation v4 y composición en cliente](docs/adr/0002-native-federation-composicion-cliente.md)
-- [ADR-0003: Estado privado y eventos de integración](docs/adr/0003-estado-privado-y-eventos-integracion.md)
-- [ADR-0004: Evolución como dominio horizontal con componentes federados](docs/adr/0004-evolucion-componente-federado.md)
-- [ADR-0005: `@nutriruta/mock-api` temporal](docs/adr/0005-mock-api-temporal.md)
+### 5.2. Privacidad y Cumplimiento de la Ley 1581 de 2012 (Colombia)
+- **Qué NUNCA va al almacenamiento del navegador (`localStorage`, `sessionStorage`, `IndexedDB`)**:
+  - Historia clínica, diagnósticos, laboratorios (`HbA1c`, glucosa, triglicéridos), antropometría, valoraciones ni datos de sesión del usuario. Todo ello reside exclusivamente en señales en memoria RAM durante la sesión activa y se limpia al emitir `sesionCerrada`.
+- **Qué SÍ puede ir temporalmente a `IndexedDB` (`nutriruta_offline_db -> registros_pendientes`)**:
+  - Únicamente los registros diarios de cumplimiento de comidas creados mientras el paciente no tiene conexión (`OfflineQueueService`).
+  - Cada registro se elimina inmediatamente de IndexedDB apenas se sincroniza con el servidor al recuperar la conexión (`conexionRecuperada`), o se purga por completo si el usuario confirma el cierre de sesión.
+- **Consentimiento informado**: Antes de iniciar sesión en cualquier rol, el usuario debe marcar el checkbox obligatorio de autorización de tratamiento de datos sensibles conforme a la Ley 1581 de 2012, el cual queda registrado en `SessionStore`.

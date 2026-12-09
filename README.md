@@ -130,19 +130,3 @@ Todos los eventos están nombrados **en pasado** y agrupados con `eventGroup`:
 | `Valoración API` | `valoracionConfirmada` / `valoracionRechazada` | Manejador de valoración | `ValoracionStore`: finaliza guardado y expone confirmación o error | — |
 | `Planes Page` | `plantillasSolicitadas` / `planAsignado` | `AsignarPlanPageComponent` | `PlanesStore`: `guardando: true` (**pesimista**) | `PUT /api/pacientes/:id/plan` → emite `planConfirmado` o `planRechazado` |
 | `Planes API` | `planConfirmado` / `planRechazado` | Manejador de planes | `PlanesStore`: finaliza guardado y muestra confirmación | — |
-
----
-
-## 5. Decisiones Arquitectónicas Clave
-
-### 5.1. Estrategia Optimista vs. Pesimista
-- **Registro diario del paciente (`comidaRegistrada`) → Optimista**: El objetivo de negocio principal es que Jorge R. registre su comida en menos de 60 segundos, incluso en zonas con conectividad inestable desde su teléfono Android. Al tocar «Sí, completo», «Parcialmente» o «No lo seguí», el reducer agrega de inmediato el registro en estado `pendiente` y anuncia `"Registro guardado"` mediante una región `aria-live="polite"`. Si hay red, pasa a `sincronizado`; si no hay red, se guarda en IndexedDB y pasa a `en-cola`; si el servidor rechaza la petición (demostrable con el botón «Forzar error API»), el reducer revierte el registro optimista y muestra un mensaje sin culpa.
-- **Valoración clínica (`valoracionEnviada`) y Asignación de plan (`planAsignado`) → Pesimistas**: En el panel clínico de la Dra. Camila las decisiones médicas y antropométricas requieren confirmación transaccional del servidor antes de impactar la historia clínica. Mientras la petición está en vuelo, el store permanece en `guardando: true` (el botón muestra `"Guardando…"`), y solo tras recibir `valoracionConfirmada` o `planConfirmado` se actualizan el resumen del paciente y la serie de evolución.
-
-### 5.2. Privacidad y Cumplimiento de la Ley 1581 de 2012 (Colombia)
-- **Qué NUNCA va al almacenamiento del navegador (`localStorage`, `sessionStorage`, `IndexedDB`)**:
-  - Historia clínica, diagnósticos, laboratorios (`HbA1c`, glucosa, triglicéridos), antropometría, valoraciones ni datos de sesión del usuario. Todo ello reside exclusivamente en señales en memoria RAM durante la sesión activa y se limpia al emitir `sesionCerrada`.
-- **Qué SÍ puede ir temporalmente a `IndexedDB` (`nutriruta_offline_db -> registros_pendientes`)**:
-  - Únicamente los registros diarios de cumplimiento de comidas creados mientras el paciente no tiene conexión (`OfflineQueueService`).
-  - Cada registro se elimina inmediatamente de IndexedDB apenas se sincroniza con el servidor al recuperar la conexión (`conexionRecuperada`), o se purga por completo si el usuario confirma el cierre de sesión.
-- **Consentimiento informado**: Antes de iniciar sesión en cualquier rol, el usuario debe marcar el checkbox obligatorio de autorización de tratamiento de datos sensibles conforme a la Ley 1581 de 2012, el cual queda registrado en `SessionStore`.
